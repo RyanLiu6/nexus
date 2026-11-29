@@ -1,0 +1,41 @@
+services:
+  tinyauth:
+    image: ghcr.io/tinyauthapp/tinyauth:v5
+    container_name: tinyauth
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+        reservations:
+          memory: 32M
+    networks:
+      - nexus
+    volumes:
+      - ${NEXUS_DATA_DIRECTORY}/Config/tinyauth:/data
+    environment:
+      TINYAUTH_APPURL: https://forward.${NEXUS_DOMAIN}
+      TINYAUTH_AUTH_TRUSTEDPROXIES: "172.16.0.0/12"
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_CLIENTID: ${TINYAUTH_OIDC_CLIENT_ID:-}
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_CLIENTSECRET: ${TINYAUTH_OIDC_CLIENT_SECRET:-}
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_AUTHURL: https://oidc.${NEXUS_DOMAIN}/authorize
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_TOKENURL: https://oidc.${NEXUS_DOMAIN}/api/oidc/token
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_USERINFOURL: https://oidc.${NEXUS_DOMAIN}/api/oidc/userinfo
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_REDIRECTURL: https://forward.${NEXUS_DOMAIN}/api/oauth/callback/pocketid
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_SCOPES: "openid email profile groups"
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_NAME: "Pocket ID"
+      TINYAUTH_OAUTH_AUTOREDIRECT: pocketid
+      TZ: ${TZ:-America/Vancouver}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=nexus"
+      - "traefik.http.services.tinyauth.loadbalancer.server.port=3000"
+      - "traefik.http.routers.tinyauth.rule=Host(`forward.${NEXUS_DOMAIN}`)"
+      - "traefik.http.routers.tinyauth.entrypoints=https"
+      - "traefik.http.routers.tinyauth.middlewares=internal-chain@file"
+      - "traefik.http.routers.tinyauth.tls=true"
+      - "traefik.http.routers.tinyauth.tls.certresolver=certchallenge"
+
+networks:
+  nexus:
+    external: true

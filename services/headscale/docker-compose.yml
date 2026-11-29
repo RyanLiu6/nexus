@@ -62,18 +62,18 @@ services:
       - ORIGIN=https://headplane.${NEXUS_DOMAIN}
       - HEADPLANE_SERVER__BASE_URL=https://headplane.${NEXUS_DOMAIN}
       - HEADSCALE_URL=http://headscale:8080
-      - HEADPLANE_OIDC__ISSUER=https://auth.${NEXUS_DOMAIN}/application/o/headplane/
+      - HEADPLANE_OIDC__ISSUER=https://oidc.${NEXUS_DOMAIN}
       - HEADPLANE_OIDC__CLIENT_ID=${HEADPLANE_OIDC_CLIENT_ID}
       - HEADPLANE_OIDC__CLIENT_SECRET=${HEADPLANE_OIDC_CLIENT_SECRET}
       - HEADPLANE_LOAD_ENV_OVERRIDES=true
-      - HEADPLANE_OIDC__SCOPE=openid profile email headscale-username
+      - HEADPLANE_OIDC__SCOPE=openid profile email
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=nexus"
       - "traefik.http.services.headplane.loadbalancer.server.port=3000"
       - "traefik.http.routers.headplane.rule=Host(`headplane.${NEXUS_DOMAIN}`)"
       - "traefik.http.routers.headplane.entrypoints=https"
-      - "traefik.http.routers.headplane.middlewares=security-headers@file"
+      - "traefik.http.routers.headplane.middlewares=internal-chain@file"
       - "traefik.http.routers.headplane.tls=true"
       - "traefik.http.routers.headplane.tls.certresolver=certchallenge"
 networks:

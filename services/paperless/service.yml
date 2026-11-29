@@ -3,4 +3,4 @@ description: Document management system
 subdomain: docs
 dependencies:
 - traefik
-- authentik
+- pocket-id

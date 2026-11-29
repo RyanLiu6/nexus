@@ -68,12 +68,16 @@ Thumbs.db
 
 .env
 
-# Generated Tailscale config (contains user emails from vault.yml)
+# Generated Tailscale / Headscale configs (contain emails / secrets)
 tailscale/access-rules.yml
 tailscale/acl.hujson
+services/headscale/headplane.yaml
 
 # Generated Dashboard Configs
-services/dashboard/config/*.yaml
+services/glance/glance.generated.yml
+
+# Terraform state backups
+terraform/*.tfstate.*
 
 # Private repo overlay
 .private/

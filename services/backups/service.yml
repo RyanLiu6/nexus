@@ -3,4 +3,4 @@ description: Backup management with Backrest and restic
 subdomain: backups
 dependencies:
 - traefik
-- authentik
+- tinyauth

@@ -64,16 +64,12 @@ class TestHeadscaleDockerCompose:
                 "Headscale routers must not use tailscale-chain"
             )
 
-    def test_healthcheck_defined(self, compose_config: dict[str, Any]) -> None:
-        compose_config["services"]["headscale"].get("healthcheck", {})
-        pass
-
     def test_headplane_service(self, compose_config: dict[str, Any]) -> None:
         services = compose_config.get("services", {})
         assert "headplane" in services
         headplane = services["headplane"]
         assert headplane["container_name"] == "headplane"
         labels = headplane.get("labels", [])
-        assert any("security-headers" in label for label in labels), (
-            "Headplane must be protected by security-headers"
+        assert any("internal-chain@file" in label for label in labels), (
+            "Headplane must be protected by internal-chain@file (Tailscale-only)"
         )

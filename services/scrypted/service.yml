@@ -3,4 +3,4 @@ description: Video integration platform & camera bridge
 subdomain: scrypted
 dependencies:
 - traefik
-- authentik
+- tinyauth

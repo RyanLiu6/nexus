@@ -217,7 +217,7 @@ def push_backup(target: str = "all", dry_run: bool = False) -> None:
             "-r",
             uri,
             "backup",
-            "/userdata",
+            "/base_data",
         ]
         forget_cmd = [
             "docker",
@@ -333,12 +333,12 @@ def restore_backup(
         password,
         uri,
         target,
-        extra_mounts=[f"{data_dir}/Config:/userdata:rw"],
+        extra_mounts=[f"{data_dir}/Config:/base_data:rw"],
     )
     restore_cmd.extend(["restore", snapshot_id, "--target", "/"])
     if services:
         for svc in services:
-            restore_cmd.extend(["--include", f"/userdata/{_get_config_dir_name(svc)}"])
+            restore_cmd.extend(["--include", f"/base_data/{_get_config_dir_name(svc)}"])
 
     if dry_run:
         logger.info(f"[DRY RUN] Snapshot: {snapshot_id}")

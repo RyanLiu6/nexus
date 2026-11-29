@@ -3,5 +3,5 @@ description: Torrent download client
 subdomain: transmission
 dependencies:
 - traefik
-- authentik
+- tinyauth
 - gluetun

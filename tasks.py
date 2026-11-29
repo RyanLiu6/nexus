@@ -111,9 +111,7 @@ def deploy(
     preset: Optional[str] = None,
     all_services: bool = False,
     skip_dns: bool = False,
-    skip_ansible: bool = False,
     skip_cloudflared: bool = False,
-    no_tunnel: bool = False,
     dry_run: bool = False,
     yes: bool = False,
 ) -> None:
@@ -122,17 +120,15 @@ def deploy(
     --services         Comma-separated list of services to deploy
     --preset           Service preset to deploy (core, home)
     --all              Deploy all services
-    --skip-dns         Skip OpenTofu DNS/tunnel management
-    --skip-ansible     Skip Ansible deployment
+    --skip-dns         Skip OpenTofu DNS management
     --skip-cloudflared Skip starting cloudflared
-    --no-tunnel        Use legacy A records instead of Cloudflare Tunnel
     --dry-run          Preview changes without applying
     --yes              Skip confirmation prompts
 
     Examples:
         invoke deploy                           # Deploy 'home' preset (default)
         invoke deploy --preset core             # Deploy core services only
-        invoke deploy --services traefik,auth   # Deploy specific services
+        invoke deploy --services traefik,glance # Deploy specific services
         invoke deploy --all                     # Deploy all available services
     """
     args = []
@@ -151,12 +147,8 @@ def deploy(
 
     if skip_dns:
         args.append("--skip-dns")
-    if skip_ansible:
-        args.append("--skip-ansible")
     if skip_cloudflared:
         args.append("--skip-cloudflared")
-    if no_tunnel:
-        args.append("--no-tunnel")
     if dry_run:
         args.append("--dry-run")
     if yes:
@@ -176,20 +168,20 @@ def restart(
 
     If specific services are provided, this securely restarts ONLY those containers
     without wiping other services.
-    If no specific services are requested, it acts exactly like a full 'inv deploy'
-    with DNS skipped.
+    If no specific services are requested, it redeploys the requested preset
+    (default: home) with DNS skipped.
     """
     if services:
         print(f"🔄 Restarting specific services safely: {services}")
         # Run docker compose restart on just the requested services
         c.run(f"docker compose restart {services.replace(',', ' ')}")
     else:
-        print("🔄 Performing full safe redeployment of all services...")
+        print("🔄 Performing full safe redeployment of services...")
         deploy(
             c,
             services=None,
-            preset=None,
-            all_services=True,
+            preset=preset or ("home" if not all_services else None),
+            all_services=all_services,
             skip_dns=True,
             skip_cloudflared=True,
             yes=True,
