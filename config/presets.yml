@@ -21,6 +21,8 @@ home:
     - jellyfin
     - gluetun
     - transmission
-    - authentik
+    - pocket-id
+    - tinyauth
+    - glance
     - tailscale-proton
     - teslamate

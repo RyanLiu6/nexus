@@ -4,4 +4,4 @@ subdomains:
 - headplane
 dependencies:
 - traefik
-public: true
+- pocket-id

@@ -96,10 +96,10 @@ def verify_backups() -> bool:
 def check_service_logs() -> None:
     """Scan service logs from the last hour for error messages.
 
-    Checks traefik, headscale, authentik, and jellyfin container logs
+    Checks traefik, headscale, pocket-id, tinyauth, and jellyfin container logs
     and logs a warning if errors are found.
     """
-    services = ["traefik", "headscale", "authentik", "jellyfin"]
+    services = ["traefik", "headscale", "pocket-id", "tinyauth", "jellyfin"]
 
     for service in services:
         result = subprocess.run(
@@ -108,7 +108,8 @@ def check_service_logs() -> None:
             text=True,
         )
 
-        errors = [line for line in result.stdout.split("\n") if "error" in line.lower()]
+        combined = f"{result.stdout}\n{result.stderr}"
+        errors = [line for line in combined.split("\n") if "error" in line.lower()]
         if errors:
             logger.warning(f"{service}: Found {len(errors)} errors in last hour")
 

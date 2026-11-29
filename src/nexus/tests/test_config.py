@@ -24,7 +24,9 @@ class TestPresets:
         assert "traefik" in services
         assert "headscale" in services
         assert "ddns" in services
-        assert "authentik" in services
+        assert "pocket-id" in services
+        assert "tinyauth" in services
+        assert "glance" in services
         assert "beszel" in services
         assert "uptime-kuma" in services
         assert "homeassistant" in services

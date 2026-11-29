@@ -154,6 +154,58 @@ def get_base_domain() -> Optional[str]:
     return os.environ.get("NEXUS_DOMAIN")
 
 
+def merge_glance_config(
+    base_path: Path,
+    private_path: Optional[Path] = None,
+) -> dict[str, Any]:
+    """Merge the base Glance YAML config with an optional private overlay.
+
+    The private overlay may define:
+    - ``groups``: bookmark groups appended to the first ``bookmarks`` widget.
+    - ``pages``: additional Glance pages appended to ``pages``.
+
+    Args:
+        base_path: Path to the base ``glance.yml``.
+        private_path: Optional path to ``nexus-private/config/glance.yml``.
+
+    Returns:
+        The merged Glance configuration dictionary.
+    """
+    import copy
+
+    import yaml
+
+    with open(base_path) as f:
+        merged: dict[str, Any] = copy.deepcopy(yaml.safe_load(f) or {})
+
+    if not private_path or not private_path.exists():
+        return merged
+
+    with open(private_path) as f:
+        private_cfg: dict[str, Any] = yaml.safe_load(f) or {}
+
+    extra_groups = private_cfg.get("groups")
+    if isinstance(extra_groups, list) and extra_groups:
+        inserted = False
+        for page in merged.get("pages", []):
+            for col in page.get("columns", []):
+                for widget in col.get("widgets", []):
+                    if widget.get("type") == "bookmarks":
+                        widget.setdefault("groups", []).extend(extra_groups)
+                        inserted = True
+                        break
+                if inserted:
+                    break
+            if inserted:
+                break
+
+    extra_pages = private_cfg.get("pages")
+    if isinstance(extra_pages, list) and extra_pages:
+        merged.setdefault("pages", []).extend(extra_pages)
+
+    return merged
+
+
 # Export for CLI
 try:
     PRESETS = load_presets()

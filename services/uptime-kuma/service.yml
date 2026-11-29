@@ -3,3 +3,4 @@ description: Self-hosted uptime monitoring and status dashboard
 subdomain: uptime
 dependencies:
 - traefik
+- tinyauth

@@ -1,0 +1,6 @@
+name: tinyauth
+description: Lightweight Traefik ForwardAuth proxy backed by Pocket ID
+subdomain: forward
+dependencies:
+  - traefik
+  - pocket-id

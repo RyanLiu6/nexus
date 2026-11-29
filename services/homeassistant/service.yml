@@ -3,4 +3,3 @@ description: Home automation platform
 subdomain: ha
 dependencies:
 - traefik
-- authentik

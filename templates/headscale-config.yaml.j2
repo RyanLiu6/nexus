@@ -63,14 +63,13 @@ dns:
 unix_socket: /var/run/headscale/headscale.sock
 unix_socket_permission: "0770"
 
-# OIDC (OpenID Connect) Authentication
-# Uncomment and configure to enable browser-based login with Google, Authentik, etc.
-# Redirect URI to configure in your IdP: https://headscale.<domain>/oidc/callback
+# OIDC (OpenID Connect) Authentication via Pocket ID
+# Redirect URI to configure in Pocket ID: https://headscale.<domain>/oidc/callback
 oidc:
   only_start_if_oidc_is_available: true
-  issuer: "https://auth.{{ nexus_domain }}/application/o/headscale/"
+  issuer: "https://oidc.{{ nexus_domain }}"
   # client_id and client_secret are provided securely via vault/env vars
-  scope: ["openid", "profile", "email", "headscale-username"]
+  scope: ["openid", "profile", "email"]
   allowed_users:
 {% for group, emails in tailscale_users.items() %}
 {% for email in emails %}

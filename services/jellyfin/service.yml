@@ -3,4 +3,3 @@ description: Media server for movies and TV
 subdomain: jellyfin
 dependencies:
 - traefik
-- authentik

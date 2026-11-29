@@ -10,7 +10,7 @@ from jinja2 import Environment, FileSystemLoader
 from pyinfra import logger
 from pyinfra.operations import files, server
 
-from nexus.config import PRIVATE_SERVICES_PATH
+from nexus.config import PRIVATE_ROOT_PATH, PRIVATE_SERVICES_PATH, merge_glance_config
 from nexus.services import discover_services
 
 # =============================================================================
@@ -43,9 +43,9 @@ def load_secrets():
 
 
 secrets = load_secrets()
-NEXUS_ROOT = secrets.get("nexus_root_directory", str(Path.cwd()))
-NEXUS_DATA = secrets.get("nexus_data_directory", "/Volumes/Data")
-NEXUS_NAS = secrets.get("nexus_nas_directory", NEXUS_DATA)
+NEXUS_ROOT = secrets.get("nexus_root_directory") or str(Path.cwd())
+NEXUS_DATA = secrets.get("nexus_data_directory") or "/Volumes/Data"
+NEXUS_NAS = secrets.get("nexus_nas_directory") or NEXUS_DATA
 
 logger.info(f"Loaded configuration for {secrets.get('nexus_domain')}")
 
@@ -86,7 +86,7 @@ for d in directories:
 # Docker Compose Generation
 # =============================================================================
 all_services_config = {}
-all_networks_config = {"proxy": {"external": True}}
+all_networks_config: dict[str, Any] = {}
 all_volumes_config = {}
 
 for svc in services:
@@ -126,6 +126,42 @@ files.put(
 )
 
 # =============================================================================
+# Glance Config (Merge Public + Private Overlay)
+# =============================================================================
+if "glance" in services:
+    glance_base = Path(f"{NEXUS_ROOT}/services/glance/glance.yml")
+    glance_private = (
+        PRIVATE_ROOT_PATH / "config" / "glance.yml" if PRIVATE_ROOT_PATH else None
+    )
+    if glance_base.exists():
+        merged_glance = merge_glance_config(glance_base, glance_private)
+        glance_content = yaml.dump(
+            merged_glance, sort_keys=False, default_flow_style=False
+        )
+        files.put(
+            name="Generate merged Glance config",
+            src=io.StringIO(glance_content),
+            dest=f"{NEXUS_ROOT}/services/glance/glance.generated.yml",
+        )
+
+# =============================================================================
+# Private Traefik Rules Overlay
+# =============================================================================
+if PRIVATE_ROOT_PATH and (PRIVATE_ROOT_PATH / "rules").is_dir():
+    private_rules_dest = f"{NEXUS_ROOT}/services/traefik/rules/private"
+    files.directory(
+        name="Ensure private Traefik rules directory exists",
+        path=private_rules_dest,
+        present=True,
+    )
+    for rule_file in sorted((PRIVATE_ROOT_PATH / "rules").glob("*.yml")):
+        files.put(
+            name=f"Sync private Traefik rule: {rule_file.name}",
+            src=str(rule_file),
+            dest=f"{private_rules_dest}/{rule_file.name}",
+        )
+
+# =============================================================================
 # Headscale Config & ACL
 # =============================================================================
 if "headscale" in services:
@@ -150,6 +186,20 @@ if "headscale" in services:
         name="Generate headscale config",
         src=io.StringIO(hs_config),
         dest=f"{NEXUS_DATA}/Config/headscale/config.yaml",
+    )
+
+    # Render headplane config (contains API key and cookie secret)
+    hp_template = env.get_template("headplane-config.yaml.j2")
+    hp_config = hp_template.render(
+        nexus_domain=secrets.get("nexus_domain"),
+        headplane_cookie_secret=secrets.get("headplane_cookie_secret", ""),
+        headplane_api_key=secrets.get("headplane_api_key", ""),
+    )
+    files.put(
+        name="Generate headplane config",
+        src=io.StringIO(hp_config),
+        dest=f"{NEXUS_ROOT}/services/headscale/headplane.yaml",
+        mode="0600",
     )
 
     # Generate acl.hujson using native Python dictionaries
@@ -255,10 +305,11 @@ for key, value in secrets.items():
         env_lines.append(f"{env_key}={value}")
 
 # Add explicitly derived paths for compatibility with compose files
-userdata_dir = secrets.get("nexus_userdata_directory", f"{NEXUS_DATA}/Config")
+userdata_dir = secrets.get("nexus_userdata_directory") or f"{NEXUS_DATA}/Config"
 env_lines.append(f"FOUNDRYVTT_DATA_DIRECTORY={userdata_dir}/foundryvtt")
 env_lines.append(f"PAPERLESS_DOCUMENTS_DIRECTORY={userdata_dir}/paperless")
 env_lines.append(f"BOOKORBIT_BOOKS_DIRECTORY={userdata_dir}/bookorbit")
+env_lines.append(f"SURE_DATA_DIRECTORY={userdata_dir}/sure")
 
 # Map Cloudflare API token for Traefik
 env_lines.append(f"CLOUDFLARE_DNS_API_TOKEN={secrets.get('cloudflare_api_token', '')}")
@@ -286,8 +337,9 @@ env_lines.append(f"NEXUS_NAS_DIRECTORY={NEXUS_NAS}")
 
 files.put(
     name="Generate .env file",
-    src=io.StringIO("\n".join(env_lines)),
+    src=io.StringIO("\n".join(env_lines) + "\n"),
     dest=f"{NEXUS_ROOT}/.env",
+    mode="0600",
 )
 
 # =============================================================================
@@ -337,7 +389,7 @@ if "backups" in services and protondrive_sync_directory:
         }
     ]
 
-    if NEXUS_USERDATA:
+    if NEXUS_USERDATA and "paperless" in services:
         sync_jobs.append(
             {
                 "id": "com.nexus.protondrive-paperless-sync",
@@ -361,6 +413,7 @@ if "backups" in services and protondrive_sync_directory:
                 ),
             }
         )
+    if NEXUS_USERDATA and "bookorbit" in services:
         sync_jobs.append(
             {
                 "id": "com.nexus.protondrive-bookorbit-sync",

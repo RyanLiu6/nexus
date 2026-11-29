@@ -1,0 +1,5 @@
+name: tailscale-proton
+description: Tailscale exit node routed through ProtonVPN (Gluetun)
+subdomains: []
+dependencies:
+  - gluetun

@@ -3,4 +3,4 @@ description: Personal finance and budgeting
 subdomain: sure
 dependencies:
 - traefik
-- authentik
+- tinyauth
