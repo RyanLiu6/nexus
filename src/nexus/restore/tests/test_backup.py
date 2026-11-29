@@ -141,7 +141,7 @@ class TestPushBackup:
             "-r",
             "/repos",
             "backup",
-            "/userdata",
+            "/base_data",
         ]
         assert forget_cmd == [
             "docker",
@@ -177,7 +177,7 @@ class TestPushBackup:
             "-r",
             "rclone:r2:my-bucket",
             "backup",
-            "/userdata",
+            "/base_data",
         ]
         assert forget_cmd == [
             "docker",
@@ -337,7 +337,7 @@ class TestRestoreBackup:
         assert "--target" in restore_call
         assert "/" in restore_call
         assert "--include" in restore_call
-        assert "/userdata/foundryvtt" in restore_call
+        assert "/base_data/foundryvtt" in restore_call
         assert start_call == ["docker", "start", "foundryvtt"]
 
     @patch("nexus.restore.backup.run_command")
