@@ -33,11 +33,11 @@ class TestPresets:
     def test_resolve_preset_home_includes_additional_services(self) -> None:
         services = resolve_preset("home")
         assert "sure" not in services
-        assert "foundryvtt" in services
+        assert "foundryvtt" not in services
+        assert "paperless" not in services
         assert "jellyfin" in services
         assert "transmission" in services
         assert "backups" in services
-        assert "paperless" in services
         assert "bookorbit" in services
 
     def test_resolve_preset_invalid_returns_empty(self) -> None:
