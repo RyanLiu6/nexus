@@ -13,7 +13,7 @@ HAOS_HOST="192.168.50.161"
 HAOS_PORT="22222"
 HAOS_USER="root"
 HAOS_BACKUP_DIR="/mnt/data/supervisor/backup"
-LOCAL_BACKUP_DIR="/Volumes/Data/Config/homeassistant/backups"
+LOCAL_BACKUP_DIR="/Users/ryanliu6/Data/Config/homeassistant/backups"
 SSH_KEY="$HOME/.ssh/ha_key"
 SSH_OPTS="-i $SSH_KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10"
 MAX_LOCAL_BACKUPS=3

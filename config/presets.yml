@@ -17,9 +17,7 @@ home:
   extends: core
   services:
     - backups
-    - paperless
     - bookorbit
-    - foundryvtt
     - jellyfin
     - gluetun
     - transmission
