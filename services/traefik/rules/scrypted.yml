@@ -9,7 +9,7 @@ http:
       entryPoints:
         - "https"
       middlewares:
-        - "authentik-chain@file"
+        - "tinyauth-chain@file"
       service: "scrypted"
       tls:
         certResolver: "certchallenge"

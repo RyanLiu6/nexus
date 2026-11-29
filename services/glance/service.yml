@@ -1,0 +1,6 @@
+name: glance
+description: Self-hosted application dashboard and launcher
+subdomain: home
+dependencies:
+  - traefik
+  - tinyauth

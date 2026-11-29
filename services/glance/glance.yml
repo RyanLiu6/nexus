@@ -1,0 +1,60 @@
+theme:
+  background-color: 225 14 15
+  primary-color: 210 60 65
+  contrast-multiplier: 1.1
+
+pages:
+  - name: Nexus
+    width: slim
+    columns:
+      - size: full
+        widgets:
+          - type: bookmarks
+            groups:
+              - title: Smart Home & Media
+                links:
+                  - title: Home Assistant
+                    url: https://ha.${NEXUS_DOMAIN}
+                    icon: si:homeassistant
+                  - title: Fregata NVR
+                    url: https://nvr.${NEXUS_DOMAIN}
+                    icon: si:frigate
+                  - title: Scrypted
+                    url: https://scrypted.${NEXUS_DOMAIN}
+                    icon: si:homekit
+                  - title: Jellyfin
+                    url: https://jellyfin.${NEXUS_DOMAIN}
+                    icon: si:jellyfin
+                  - title: TeslaMate
+                    url: https://teslamate.${NEXUS_DOMAIN}
+                    icon: si:tesla
+
+              - title: Personal & Library
+                links:
+                  - title: BookOrbit
+                    url: https://books.${NEXUS_DOMAIN}
+                    icon: di:bookstack
+                  - title: Transmission
+                    url: https://transmission.${NEXUS_DOMAIN}
+                    icon: si:transmission
+
+              - title: Infrastructure & Monitoring
+                links:
+                  - title: Pocket ID
+                    url: https://oidc.${NEXUS_DOMAIN}
+                    icon: di:pocket-id
+                  - title: Traefik
+                    url: https://traefik.${NEXUS_DOMAIN}
+                    icon: si:traefikproxy
+                  - title: Headplane
+                    url: https://headplane.${NEXUS_DOMAIN}
+                    icon: si:tailscale
+                  - title: Beszel
+                    url: https://beszel.${NEXUS_DOMAIN}
+                    icon: di:beszel
+                  - title: Uptime Kuma
+                    url: https://uptime.${NEXUS_DOMAIN}
+                    icon: si:uptimekuma
+                  - title: Backups
+                    url: https://backups.${NEXUS_DOMAIN}
+                    icon: di:restic

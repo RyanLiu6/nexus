@@ -1,0 +1,32 @@
+services:
+  glance:
+    image: glanceapp/glance:latest
+    container_name: glance
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+        reservations:
+          memory: 32M
+    networks:
+      - nexus
+    volumes:
+      - ${NEXUS_ROOT_DIRECTORY}/services/glance/glance.generated.yml:/app/config/glance.yml:ro
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      NEXUS_DOMAIN: ${NEXUS_DOMAIN}
+      TZ: ${TZ:-America/Vancouver}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=nexus"
+      - "traefik.http.services.glance.loadbalancer.server.port=8080"
+      - "traefik.http.routers.glance.rule=Host(`home.${NEXUS_DOMAIN}`)"
+      - "traefik.http.routers.glance.entrypoints=https"
+      - "traefik.http.routers.glance.middlewares=tinyauth-chain@file"
+      - "traefik.http.routers.glance.tls=true"
+      - "traefik.http.routers.glance.tls.certresolver=certchallenge"
+
+networks:
+  nexus:
+    external: true

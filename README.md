@@ -4,9 +4,9 @@ Self-hosted homelab for personal services, media streaming, and productivity too
 
 ## What It Does
 
-- **Dashboard** - Authentik Application Dashboard to access all services
+- **Dashboard** - Glance YAML dashboard (with private overlay support)
 - **Smart Home** - Home Assistant OS with Matter/Thread via HAVM (Apple Silicon Virtualization)
-- **Authentication** - Authentik (OIDC) + Traefik ForwardAuth + Headscale
+- **Authentication** - Pocket ID (passkey-native OIDC) + Tinyauth (Traefik ForwardAuth) + Headscale
 - **Media** - Jellyfin streaming, Transmission downloads
 - **Apps** - FoundryVTT (D&D), Sure (finance), Paperless-ngx (documents), BookOrbit (books)
 - **Monitoring** - Beszel + Uptime Kuma + Discord alerts
@@ -18,7 +18,7 @@ Self-hosted homelab for personal services, media streaming, and productivity too
 |-----------|------------|
 | Runtime | Docker Compose + macOS Virtualization (HAVM) |
 | Proxy | Traefik (HTTP→HTTPS redirect, SSL, routing) |
-| Auth | Authentik (OIDC + Traefik ForwardAuth) + Headscale |
+| Auth | Pocket ID (OIDC) + Tinyauth (Traefik ForwardAuth) + Headscale |
 | Proxy | Cloudflare DNS |
 | Config | PyInfra (generates docker-compose.yml) |
 | Secrets | SOPS (planned) / YAML |
@@ -68,17 +68,18 @@ invoke ops --daily               # Daily maintenance
 
 ## Services
 
-**Core:** traefik, authentik, beszel, uptime-kuma, homeassistant
+**Core:** traefik, headscale, ddns, beszel, uptime-kuma, homeassistant, scrypted, fregata
+**Auth & Dashboard:** pocket-id, tinyauth, glance
 **Media:** jellyfin, transmission
-**Apps:** foundryvtt, sure, paperless, bookorbit
+**Apps:** bookorbit, teslamate *(optional: foundryvtt, sure, paperless)*
 **Utils:** backups
 
 ## Access Control
 
 | Group | Access | Auth |
 |-------|--------|------|
-| authentik Admins | All services | Authentik OIDC / Passkey / WebAuthn |
-| nexus members | Specific apps configured in Authentik | Authentik OIDC |
+| admins | All services + Glance dashboard | Pocket ID Passkey (OIDC + Tinyauth ForwardAuth) |
+| members | Shared apps (Headscale, BookOrbit, HA, Jellyfin) | Pocket ID Passkey (OIDC) / App Auth |
 
 ## Documentation
 

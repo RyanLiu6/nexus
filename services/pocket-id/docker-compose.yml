@@ -1,0 +1,41 @@
+services:
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:latest
+    container_name: pocket-id
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 64M
+    networks:
+      - nexus
+    volumes:
+      - ${NEXUS_DATA_DIRECTORY}/Config/pocket-id/data:/app/data
+    environment:
+      APP_URL: https://oidc.${NEXUS_DOMAIN}
+      ENCRYPTION_KEY: ${POCKET_ID_ENCRYPTION_KEY}
+      TRUST_PROXY: "true"
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-America/Vancouver}
+    healthcheck:
+      test: ["CMD", "/app/pocket-id", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=nexus"
+      - "traefik.http.services.pocket-id.loadbalancer.server.port=1411"
+      - "traefik.http.routers.pocket-id.rule=Host(`oidc.${NEXUS_DOMAIN}`)"
+      - "traefik.http.routers.pocket-id.entrypoints=https"
+      - "traefik.http.routers.pocket-id.middlewares=security-headers@file"
+      - "traefik.http.routers.pocket-id.tls=true"
+      - "traefik.http.routers.pocket-id.tls.certresolver=certchallenge"
+
+networks:
+  nexus:
+    external: true

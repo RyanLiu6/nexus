@@ -1,0 +1,6 @@
+name: pocket-id
+description: Passkey-native OIDC identity provider
+subdomain: oidc
+dependencies:
+  - traefik
+public: true

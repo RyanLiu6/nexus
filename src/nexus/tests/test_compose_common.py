@@ -11,11 +11,10 @@ ALL_SERVICES = [
     if (discover_services()[name].path / "docker-compose.yml").exists()
 ]
 
-# Services where the standard HTTPS + authentik-chain Traefik pattern doesn't apply
+# Services where the standard HTTPS + auth-chain Traefik pattern doesn't apply
 _TRAEFIK_HTTPS_SKIP = {
-    "cloudflared",
     "backups",
-    "authentik",
+    "pocket-id",
     "foundryvtt",
     "traefik",
     "gluetun",
@@ -23,6 +22,7 @@ _TRAEFIK_HTTPS_SKIP = {
     "amane",
     "headscale",
     "ddns",
+    "tailscale-proton",
 }
 _TRAEFIK_HTTPS_SERVICES = [s for s in ALL_SERVICES if s not in _TRAEFIK_HTTPS_SKIP]
 
@@ -33,6 +33,7 @@ _DB_REDIS_CONTAINERS = [
     ("paperless", "paperless-redis"),
     ("sure", "sure-db"),
     ("sure", "sure-redis"),
+    ("teslamate", "teslamate-db"),
 ]
 
 
@@ -52,13 +53,8 @@ def test_service_manifest_exists(service_name: str) -> None:
     assert (discover_services()[service_name].path / "service.yml").exists()
 
 
-_MEMORY_LIMIT_SKIP = {"virtue"}
-
-
 @pytest.mark.parametrize("service_name", ALL_SERVICES)
 def test_all_containers_have_memory_limits(service_name: str) -> None:
-    if service_name in _MEMORY_LIMIT_SKIP:
-        pytest.skip(f"{service_name}: intentionally uncapped")
     config = _load_compose(service_name)
     for container_name, container_config in config["services"].items():
         deploy = container_config.get("deploy", {})
@@ -96,12 +92,12 @@ def test_web_containers_have_traefik_https_labels(service_name: str) -> None:
 
         containers_with_https += 1
         has_auth = any(
-            "authentik-chain@file" in label or "internal-chain@file" in label
+            "tinyauth-chain@file" in label or "internal-chain@file" in label
             for label in labels
         )
         assert has_auth, (
             f"{container_name}: has entrypoints=https but missing "
-            "authentik-chain@file or internal-chain@file middleware"
+            "tinyauth-chain@file or internal-chain@file middleware"
         )
 
     assert containers_with_https > 0, (

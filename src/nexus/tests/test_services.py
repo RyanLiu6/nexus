@@ -96,11 +96,12 @@ class TestDiscoverServices:
 class TestResolveDependencies:
     def test_resolve_dependencies(self) -> None:
         all_services = discover_services()
-        resolved = resolve_dependencies(["jellyfin"], all_services)
+        resolved = resolve_dependencies(["glance"], all_services)
 
-        assert "jellyfin" in resolved
+        assert "glance" in resolved
         assert "traefik" in resolved
-        assert "authentik" in resolved
+        assert "tinyauth" in resolved
+        assert "pocket-id" in resolved
 
     def test_resolve_dependencies_no_dependencies(self) -> None:
         all_services = discover_services()

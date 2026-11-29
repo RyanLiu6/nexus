@@ -5,7 +5,7 @@ http:
       entryPoints:
         - "https"
       middlewares:
-        - "authentik-chain@file"
+        - "tinyauth-chain@file"
       service: "transmission"
       tls:
         certResolver: "certchallenge"
