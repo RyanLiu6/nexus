@@ -7,7 +7,7 @@ Complete setup guide for Nexus homelab. Follow steps 1-8 in order.
 - Docker 24.0+, Python 3.12+, uv
 - Domain with Cloudflare (free tier works)
 - Port Forwarding: Configure your router to forward ports `443` (HTTPS) and `26478` (UDP for Headscale) to your server's local IP. Port 80 is explicitly not forwarded by design.
-- Google Account (for Headscale OIDC authentication)
+- Pocket ID admin account (for Headscale/Headplane OIDC clients)
 
 ---
 
@@ -97,20 +97,24 @@ nexus_data_directory: "/Users/yourname/Data"
 nexus_domain: "yourdomain.com"
 tz: "America/Vancouver"
 
-# Cloudflare (from dashboard)
-cloudflare_api_token: "your-api-token"
+# Cloudflare tokens (keep these separate; least privilege)
+cloudflare_api_token: "account-token"        # OpenTofu: account/tunnel/R2/token access
+cloudflare_dns_api_token: "zone-dns-token"   # Traefik ACME + DDNS: Zone:Read, DNS:Edit
 cloudflare_zone_id: "your-zone-id"
 cloudflare_account_id: "your-account-id"
 
-# Headscale OIDC (Google)
-headscale_oidc_client_id: "your-google-client-id"
-headscale_oidc_client_secret: "your-google-client-secret"
+# Headscale + Headplane OIDC (clients created in Pocket ID)
+headscale_oidc_client_id: "your-pocket-id-client-id"
+headscale_oidc_client_secret: "your-pocket-id-client-secret"
+headplane_oidc_client_id: "your-pocket-id-client-id"
+headplane_oidc_client_secret: "your-pocket-id-client-secret"
 ```
 
-**Where to find Cloudflare values:**
-- API Token: Cloudflare Dashboard → Profile → API Tokens (needs Zone:DNS:Edit)
-- Zone ID: Domain Overview page
-- Account ID: URL bar or Account Settings
+**Where to find these values:**
+- Account token: Cloudflare Dashboard → Profile → API Tokens (OpenTofu needs account, tunnel, R2, and token permissions)
+- DNS token: zone-scoped token with `Zone:Read` + `DNS:Edit` only (used by Traefik and DDNS)
+- Zone ID: Domain Overview page; Account ID: URL bar or Account Settings
+- OIDC clients: Pocket ID admin UI → OIDC Clients (callbacks: `https://headscale.<domain>/oidc/callback` and `https://headplane.<domain>/oidc/callback`)
 
 ---
 
@@ -126,7 +130,7 @@ tailscale_users:
     - friend@gmail.com
 ```
 
-Headscale runs locally as a container, coordinating your private network. To enable browser-based login, ensure you have set up your Google OIDC credentials in `vault.yml` and configured `services/headscale/config.yaml` as per the [OIDC Guide](../services/headscale/OIDC.md).
+Headscale runs locally as a container, coordinating your private network. Browser-based login uses Pocket ID; create the Headscale and Headplane OIDC clients in the Pocket ID UI and store their IDs/secrets in `config/secrets.enc.yml` (see the [OIDC Guide](../services/headscale/OIDC.md)).
 
 ---
 
@@ -144,13 +148,13 @@ You'll be prompted for a SOPS age key (save it somewhere secure).
 ```bash
 sudo tailscale up --login-server https://headscale.<your-domain> --advertise-tags=tag:nexus-server --ssh
 ```
-*Follow the link provided in the terminal to log in via your Google account.*
+*Follow the link provided in the terminal and sign in with Pocket ID.*
 > `--ssh` is required for SSH access. `tailscale up` resets any pref you omit, so
 > re-running this without `--ssh` disables Tailscale SSH and breaks SSH with
 > `Permission denied (publickey)`. See [Access Control → SSH Access](ACCESS_CONTROL.md#ssh-access).
 
 **Access your services:**
-- Dashboard: `https://auth.yourdomain.com` (Tailscale only)
+- Dashboard: `https://home.yourdomain.com` (Pocket ID login, Tailscale only)
 - FoundryVTT: `https://foundry.yourdomain.com` (**Public** via port forwarding)
 - All other services are accessible only via Tailscale.
 - Authentication is handled automatically via Tailscale identity.
@@ -180,7 +184,7 @@ sops edit config/secrets.enc.yml  # Edit secrets
 **View logs:**
 ```bash
 docker logs traefik
-docker logs authentik
+docker logs tinyauth
 ```
 
 ---
@@ -229,6 +233,18 @@ If you ever need to wipe this Mac Mini or migrate to a new machine, your entire 
 
 - [Architecture](ARCHITECTURE.md) - System design
 - [Access Control](ACCESS_CONTROL.md) - Tailscale & SSH
-- [DNS Filtering](DNS_FILTERING.md) - Cloudflare Zero Trust ad-blocking & malware protection
 - [Home Assistant OS (HAVM)](haos-havm-setup.md) - Virtualizing HAOS on Apple Silicon alongside Nexus
 - Service READMEs in `services/*/README.md`
+
+## Accepted risk: FileVault disabled
+
+FileVault is **off** on this host (`fdesetup status` confirms). This is an accepted risk for the local development machine, not the backup chain.
+
+- **Residual risk:** powered-off disk theft or local malware running as this user can read the SOPS age key and every mounted secret.
+- **Mitigations:** secret files are `0600`, the vault is encrypted with SOPS, no plaintext secrets are committed, and R2/Cloudflare credentials are scoped and rotated on exposure.
+- **If the machine or its disk is lost:** rotate the age key, Cloudflare tokens, R2 tokens, and Tinyauth sessions.
+- **Revisit:** enable FileVault if the host becomes portable or less physically controlled.
+
+## Accepted risk: Headplane runs as root
+
+Headplane currently runs as root inside its container so it can write its bind-mounted data directory. The UI is reachable only through Traefik + Pocket ID OIDC. This is accepted; revisit if the image supports a non-root user with matching volume ownership.

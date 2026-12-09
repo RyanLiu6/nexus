@@ -8,9 +8,8 @@
 
 - **[Architecture](ARCHITECTURE.md)** - System design and tech stack
 - **[Access Control](ACCESS_CONTROL.md)** - Tailscale, SSH
-- **[DNS Filtering](DNS_FILTERING.md)** - Ad-blocking and malware protection via Cloudflare Gateway
 - **[Home Assistant OS (HAVM)](haos-havm-setup.md)** - Virtualizing HAOS on Apple Silicon alongside Nexus
-- **[Home Assistant Night Alarm (Alarmo)](homeassistant-alarmo.md)** - Nightly Alarmo setup, monitored sensors, Discord logging, and Alarm dashboard tab
+- **[Home Assistant Night Alarm (Alarmo)](homeassistant-alarmo.md)** - Pointer to the private alarm runbook
 - **[Asus Router Setup](ASUS_MERLIN_TAILMON.md)** - Installing Tailscale (Tailmon) and Subnet Routing on Asus Merlin
 
 ## Service Documentation
@@ -20,6 +19,9 @@ Each service has its own README in `services/<name>/README.md`:
 | Service | Purpose |
 |---------|---------|
 | traefik | Reverse proxy |
+| pocket-id | OIDC identity provider |
+| tinyauth | Forward-auth gateway |
+| glance | Dashboard |
 | beszel | Host & Docker container monitoring |
 | uptime-kuma | Uptime & TLS certificate monitoring |
 | homeassistant | Home automation platform (HAVM) |
@@ -28,9 +30,11 @@ Each service has its own README in `services/<name>/README.md`:
 | jellyfin | Media server |
 | virtue | Media server (secondary Jellyfin) |
 | transmission | BitTorrent client |
-| paperless | Document management |
 | bookorbit | Book library |
 | foundryvtt | Virtual tabletop (public) |
+| teslamate | Tesla data logging |
+| paperless | Optional document management |
+| scrypted | HomeKit/Home Assistant camera bridge |
 
 ## Troubleshooting
 
