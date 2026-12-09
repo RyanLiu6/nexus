@@ -15,7 +15,7 @@ services:
       - ${NEXUS_DATA_DIRECTORY}/Config/tinyauth:/data
     environment:
       TINYAUTH_APPURL: https://forward.${NEXUS_DOMAIN}
-      TINYAUTH_AUTH_TRUSTEDPROXIES: "172.16.0.0/12"
+      TINYAUTH_AUTH_TRUSTEDPROXIES: "192.168.156.8"
       # Deny unmatched hosts and apps without ACLs. Tinyauth evaluates the
       # per-app OAuth whitelist before the group check; an empty whitelist
       # under the deny policy rejects every OAuth user. The whitelist below is

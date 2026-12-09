@@ -24,10 +24,8 @@ services:
       - DOCKER_MODS=linuxserver/mods:transmission-floodui
       - NEXUS_ROOT_DIRECTORY=${NEXUS_ROOT_DIRECTORY}
       # RPC whitelist: Traefik IP on nexus_transmission + host header
-      - TRANSMISSION_RPC_WHITELIST=192.168.158.8
-      - TRANSMISSION_RPC_WHITELIST_ENABLED=true
-      - TRANSMISSION_RPC_HOST_WHITELIST=transmission.${NEXUS_DOMAIN}
-      - TRANSMISSION_RPC_HOST_WHITELIST_ENABLED=true
+      - WHITELIST=127.0.0.1,192.168.158.8
+      - HOST_WHITELIST=transmission.${NEXUS_DOMAIN},localhost,127.0.0.1
       # No RPC password; whitelist is the only control (accepted risk).
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9091/transmission/web/"]

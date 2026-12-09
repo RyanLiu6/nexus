@@ -47,7 +47,7 @@ class TestTraefikDockerCompose:
         assert any("docker.sock" in volume and ":ro" in volume for volume in volumes)
         assert proxy.get("read_only") is True
         assert "no-new-privileges:true" in proxy.get("security_opt", [])
-        assert "127.0.0.1:2375:2375" in proxy["ports"]
+        assert not proxy.get("ports")
 
         environment = proxy["environment"]
         assert str(environment["CONTAINERS"]) == "1"

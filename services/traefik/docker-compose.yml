@@ -17,7 +17,8 @@ services:
     networks:
       nexus:
         ipv4_address: 192.168.117.8
-      nexus_auth: {}
+      nexus_auth:
+        ipv4_address: 192.168.156.8
       nexus_backrest: {}
       nexus_teslamate: {}
       nexus_glance: {}
@@ -72,8 +73,6 @@ services:
           memory: 16M
     networks:
       - nexus_socket
-    ports:
-      - "127.0.0.1:2375:2375"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
