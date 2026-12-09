@@ -1,6 +1,6 @@
 services:
   gluetun:
-    image: qmcgaw/gluetun:latest
+    image: qmcgaw/gluetun:latest@sha256:2733bb22b27e3efa7a9f2cef9057ec12791b8b225793fcd3dbfd0508404dfc25
     container_name: gluetun
     restart: unless-stopped
     cap_add:
@@ -14,7 +14,7 @@ services:
         reservations:
           memory: 64M
     networks:
-      - nexus
+      - nexus_transmission
     environment:
       - VPN_SERVICE_PROVIDER=protonvpn
       - VPN_TYPE=wireguard
@@ -30,5 +30,6 @@ services:
       - "headscale.${NEXUS_DOMAIN}:host-gateway"
 
 networks:
-  nexus:
-    external: true
+  nexus_transmission:
+    name: nexus_transmission
+    driver: bridge

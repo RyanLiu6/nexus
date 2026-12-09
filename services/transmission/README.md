@@ -106,11 +106,10 @@ docker exec transmission transmission-remote -t all -r
 
 ## Security
 
-**Always use Tailscale protection:**
-```yaml
-labels:
-  - "traefik.http.routers.transmission.middlewares=authentik@docker"
-```
+**Network isolation:** Transmission shares gluetun's namespace, and gluetun
+joins only the dedicated `nexus_transmission` bridge with Traefik. No other
+container can reach `gluetun:9091`, so the unauthenticated RPC endpoint is
+bound to a private path. The UI is protected by `tinyauth-chain@file`.
 
 Transmission is a powerful tool - keep it protected!
 

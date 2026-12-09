@@ -180,7 +180,7 @@ sops edit config/secrets.enc.yml  # Edit secrets
 **View logs:**
 ```bash
 docker logs traefik
-docker logs authentik
+docker logs tinyauth
 ```
 
 ---
@@ -229,6 +229,14 @@ If you ever need to wipe this Mac Mini or migrate to a new machine, your entire 
 
 - [Architecture](ARCHITECTURE.md) - System design
 - [Access Control](ACCESS_CONTROL.md) - Tailscale & SSH
-- [DNS Filtering](DNS_FILTERING.md) - Cloudflare Zero Trust ad-blocking & malware protection
 - [Home Assistant OS (HAVM)](haos-havm-setup.md) - Virtualizing HAOS on Apple Silicon alongside Nexus
 - Service READMEs in `services/*/README.md`
+
+## Accepted risk: FileVault disabled
+
+FileVault is **off** on this host (`fdesetup status` confirms). This is an accepted risk for the local development machine, not the backup chain.
+
+- **Residual risk:** powered-off disk theft or local malware running as this user can read the SOPS age key and every mounted secret.
+- **Mitigations:** secret files are `0600`, the vault is encrypted with SOPS, no plaintext secrets are committed, and R2/Cloudflare credentials are scoped and rotated on exposure.
+- **If the machine or its disk is lost:** rotate the age key, Cloudflare tokens, R2 tokens, and Tinyauth sessions.
+- **Revisit:** enable FileVault if the host becomes portable or less physically controlled.

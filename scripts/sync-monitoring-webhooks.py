@@ -75,8 +75,12 @@ def load_config() -> dict[str, str]:
             for k, v in secrets_data.items():
                 if isinstance(v, (str, int, float, bool)):
                     cfg.setdefault(k.upper(), str(v))
-        except (subprocess.CalledProcessError, FileNotFoundError):
-            pass
+        except FileNotFoundError as err:
+            raise RuntimeError(
+                "sops is required to decrypt config/secrets.enc.yml"
+            ) from err
+        except subprocess.CalledProcessError as err:
+            raise RuntimeError(f"Failed to decrypt {SECRETS_FILE}: {err}") from err
 
     return cfg
 
@@ -276,11 +280,11 @@ def sync_uptime_kuma(cfg: dict[str, str], discord_url: str) -> None:
             "exec",
             "-i",
             "-e",
-            f"UK_USER={user}",
+            "UK_USER",
             "-e",
-            f"UK_PASS={password}",
+            "UK_PASS",
             "-e",
-            f"DISCORD_WEBHOOK_URL={discord_url}",
+            "DISCORD_WEBHOOK_URL",
             "uptime-kuma",
             "node",
             "-",
@@ -288,6 +292,12 @@ def sync_uptime_kuma(cfg: dict[str, str], discord_url: str) -> None:
         input=UPTIME_KUMA_SYNC_JS,
         text=True,
         check=True,
+        env={
+            **os.environ,
+            "UK_USER": user,
+            "UK_PASS": password,
+            "DISCORD_WEBHOOK_URL": discord_url,
+        },
     )
 
 

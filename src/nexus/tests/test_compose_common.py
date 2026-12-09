@@ -29,8 +29,6 @@ _TRAEFIK_HTTPS_SERVICES = [s for s in ALL_SERVICES if s not in _TRAEFIK_HTTPS_SK
 # (service, container) pairs with DB/redis containers that must have healthchecks
 _DB_REDIS_CONTAINERS = [
     ("bookorbit", "bookorbit-db"),
-    ("paperless", "paperless-db"),
-    ("paperless", "paperless-redis"),
     ("sure", "sure-db"),
     ("sure", "sure-redis"),
     ("teslamate", "teslamate-db"),

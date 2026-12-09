@@ -57,7 +57,7 @@ nexus deploy home
 ### Access
 
 - **URL:** `https://docs.${NEXUS_DOMAIN}`
-- **Auth:** OIDC via Authentik (OIDC providers are configured within the Authentik UI) + Tailscale
+- **Auth:** OIDC via Pocket ID (providers are configured within the Pocket ID UI) + Tailscale
 
 ## Data Storage
 

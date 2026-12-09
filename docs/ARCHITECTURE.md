@@ -13,7 +13,7 @@ Nexus is a self-hosted homelab solution that provides:
 
 | Feature | Status | Description |
 |---------|--------|-------------|
-| Dashboard | ✅ | Authentik Dashboard with SSO to all services |
+| Dashboard | ✅ | Glance dashboard with SSO to all services |
 | Tailscale Auth | ✅ | Network and service-level access control |
 | User Groups | ✅ | Access control via Tailscale ACLs |
 | Auto SSL | ✅ | Let's Encrypt via Traefik |
@@ -22,10 +22,9 @@ Nexus is a self-hosted homelab solution that provides:
 | Monitoring | ✅ | Beszel + Uptime Kuma |
 | Alerting | ✅ | Discord webhook alerts |
 | Backups | ✅ | Backrest automated backups |
-| Media Server | ✅ | Jellyfin (primary), Virtue (secondary) |
+| Media Server | ✅ | Jellyfin |
 | Gaming | ✅ | FoundryVTT for D&D |
 | Finance | ✅ | Sure for budgeting |
-| Documents | ✅ | Paperless-ngx for document management |
 | Books | ✅ | BookOrbit for book library |
 | Smart Home | ✅ | Home Assistant OS (HAVM) |
 
@@ -35,7 +34,7 @@ Nexus is a self-hosted homelab solution that provides:
 |-------|------------|---------|
 | Runtime | Docker Compose + macOS Virtualization (HAVM) | Container & VM orchestration |
 | Proxy | Traefik | HTTP→HTTPS redirect, reverse proxy, SSL, routing |
-| Auth | Authentik (OIDC) + Headscale | Network security & Identity |
+| Auth | Pocket ID (OIDC) + Tinyauth (forward auth) + Headscale | Network security & Identity |
 | DNS | OpenTofu + Cloudflare | DNS record management |
 | Config | PyInfra | Docker Compose generation |
 | VPN | Headscale + Tailscale | Self-hosted control server & secure remote access |
@@ -68,7 +67,7 @@ PyInfra generates the root `docker-compose.yml` by combining individual service 
 
 1. Each service has its own `services/<name>/docker-compose.yml`
 2. PyInfra reads the preset to determine which services to include
-3. The `pyinfra/roles/nexus/templates/docker-compose.yml.j2 (PyInfra Jinja)` template combines them
+3. `templates/docker-compose.yml.j2` combines them
 4. Variables from `secrets.enc.yml` are injected (domains, passwords, etc.)
 5. Final `docker-compose.yml` is written to the project root
 
@@ -84,9 +83,9 @@ This allows:
 ```
 Internet → Router Port Forwarding (443) → Traefik → FoundryVTT / Headscale (Public)
 
-Tailscale → Device (100.x.x.x) → Traefik → authentik → Docker Services
+Tailscale → Device (100.x.x.x) → Traefik → Tinyauth → Docker Services
                                    │              ↓
-                                   │      Check Group Access
+                                   │      Check Pocket ID group
                                    │
                                    └── File Provider (rules/) → HAVM (Home Assistant OS)
 ```
@@ -121,10 +120,29 @@ See [DEPLOYMENT.md - Discord Alerts](DEPLOYMENT.md#optional-discord-alerts) for 
 ## Service Presets
 
 ```python
-PRESETS = {
-    "core": ["traefik", "headscale", "ddns", "beszel", "uptime-kuma", "homeassistant", "scrypted", "fregata"],
-    "home": ["core", "backups", "paperless", "bookorbit", "foundryvtt", "jellyfin", "gluetun", "transmission", "authentik", "tailscale-proton", "teslamate"],
-}
+# config/presets.yml
+core:
+  - traefik
+  - headscale
+  - ddns
+  - beszel
+  - uptime-kuma
+  - homeassistant
+  - scrypted
+  - fregata
+home:
+  extends: core
+  services:
+    - backups
+    - bookorbit
+    - jellyfin
+    - gluetun
+    - transmission
+    - pocket-id
+    - tinyauth
+    - glance
+    - tailscale-proton
+    - teslamate
 ```
 
 ## Services
@@ -132,15 +150,15 @@ PRESETS = {
 | Service | Purpose | Access |
 |---------|---------|--------|
 | **traefik** | Reverse proxy, SSL | Admin (Tailscale) |
-| **authentik** | Identity Provider | Admin/Members |
+| **pocket-id** | OIDC identity provider | Admin/Members |
+| **tinyauth** | Forward-auth gateway | Admin/Members |
+| **glance** | Dashboard | Admin/Members |
 | **beszel** | Host & Docker container monitoring | Admin (Tailscale) |
 | **uptime-kuma** | HTTP/TLS/container uptime monitoring | Admin (Tailscale) |
 | **jellyfin** | Media server | Admin |
-| **virtue** | Media server (secondary Jellyfin) | Admin |
 | **transmission** | Torrent client | Admin |
 | **foundryvtt** | Virtual tabletop | Admin + Gaming |
 | **sure** | Finance tracking | Admin + Wife |
-| **paperless** | Document management | Admin |
 | **bookorbit** | Book library | Admin |
 | **homeassistant** | Smart home hub (HAVM) | Admin |
 | **backups** | Backrest | Automated |
@@ -151,19 +169,14 @@ PRESETS = {
 
 ```
 nexus/
-├── pyinfra/                  # Configuration management
-│   ├── playbook.yml          # Main PyInfra playbook
-│   ├── roles/nexus/          # Service deployment role
-│   │   ├── tasks/main.yml
-│   │   └── templates/        # docker-compose.yml.j2
-│   └── vars/
-│       └── secrets.enc.yml.sample  # Template for secrets
+├── infra.py                  # PyInfra playbook
+├── config/                   # Presets and SOPS-encrypted secrets
+├── templates/                # Jinja2 config templates
 │
 ├── docs/                     # Documentation
 │   ├── ARCHITECTURE.md       # This file
 │   ├── DEPLOYMENT.md         # Setup instructions
 │   ├── ACCESS_CONTROL.md     # Auth, Tailscale, SSH
-│   ├── DNS_FILTERING.md      # Cloudflare Gateway setup
 │   └── haos-havm-setup.md    # Home Assistant OS with HAVM setup
 │
 ├── scripts/
@@ -171,11 +184,11 @@ nexus/
 │
 ├── services/                 # Service definitions
 │   ├── traefik/              # Reverse proxy & dynamic rules
-│   ├── authentik/            # SSO and OIDC Identity Provider
+│   ├── pocket-id/            # OIDC identity provider
+│   ├── tinyauth/             # Forward-auth gateway
+│   ├── glance/               # Dashboard
 │
-│   ├── monitoring/
 │   ├── homeassistant/        # HAVM config & LaunchAgents
-│   ├── paperless/
 │   ├── bookorbit/
 │   └── ...
 │
@@ -192,7 +205,6 @@ nexus/
 ├── terraform/                # DNS and Cloudflare management (OpenTofu)
 │   ├── main.tf
 │   ├── cloudflare_dns.tf
-│   └── cloudflare_gateway.tf # Zero Trust Gateway policies
 │
 ├── tasks.py                  # Invoke task definitions
 └── pyproject.toml            # Python project config
@@ -204,7 +216,6 @@ nexus/
 
 All secrets stored in `config/secrets.enc.yml` (encrypted with sops).
 
-### Required Secrets
 
 ```yaml
 # Domain and DNS

@@ -8,7 +8,7 @@ Self-hosted homelab for personal services, media streaming, and productivity too
 - **Smart Home** - Home Assistant OS with Matter/Thread via HAVM (Apple Silicon Virtualization)
 - **Authentication** - Pocket ID (passkey-native OIDC) + Tinyauth (Traefik ForwardAuth) + Headscale
 - **Media** - Jellyfin streaming, Transmission downloads
-- **Apps** - FoundryVTT (D&D), Sure (finance), Paperless-ngx (documents), BookOrbit (books)
+- **Apps** - FoundryVTT (D&D), Sure (finance), BookOrbit (books)
 - **Monitoring** - Beszel + Uptime Kuma + Discord alerts
 - **Backups** - Automated with Backrest
 
@@ -71,7 +71,7 @@ invoke ops --daily               # Daily maintenance
 **Core:** traefik, headscale, ddns, beszel, uptime-kuma, homeassistant, scrypted, fregata
 **Auth & Dashboard:** pocket-id, tinyauth, glance
 **Media:** jellyfin, transmission
-**Apps:** bookorbit, teslamate *(optional: foundryvtt, sure, paperless)*
+**Apps:** bookorbit, teslamate *(optional: foundryvtt, sure)*
 **Utils:** backups
 
 ## Access Control
@@ -85,11 +85,10 @@ invoke ops --daily               # Daily maintenance
 
 | Doc | Contents |
 |-----|----------|
-| [Authentik Setup Guide](docs/SETUP.md) | How to configure Authentik OIDC property mappings for Headscale |
 | [Deployment](docs/DEPLOYMENT.md) | Step-by-step setup guide, invoke tasks, maintenance |
 | [Architecture](docs/ARCHITECTURE.md) | Features, tech stack, deployment flow, monitoring & alerting |
-| [Access Control](docs/ACCESS_CONTROL.md) | Tailscale ACLs, Authentik, Header Auth |
-| [Home Assistant OS](docs/haos-havm-setup.md) | HAOS on Apple Silicon (HAVM), Matter/Thread, and Prometheus |
+| [Access Control](docs/ACCESS_CONTROL.md) | Tailscale ACLs, Pocket ID, Tinyauth, Header Auth |
+| [Home Assistant OS](docs/haos-havm-setup.md) | HAOS on Apple Silicon (HAVM), Matter/Thread, and HAVM metrics |
 
 Each service also has its own README in `services/<name>/README.md`.
 

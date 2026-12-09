@@ -38,6 +38,7 @@ http:
           X-XSS-Protection: "1; mode=block"
           Referrer-Policy: "strict-origin-when-cross-origin"
           Permissions-Policy: "geolocation=(self), microphone=(self), camera=(self)"
+          Strict-Transport-Security: "max-age=31536000"
 
     # Tinyauth Forward Auth (backed by Pocket ID OIDC)
     tinyauth:

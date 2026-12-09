@@ -30,9 +30,20 @@ class TestBeszelDockerCompose:
     def test_socket_volume_defined(self, beszel_compose: dict[str, Any]) -> None:
         assert "beszel-socket" in beszel_compose.get("volumes", {})
 
+    def test_agent_uses_socket_proxy(self, beszel_compose: dict[str, Any]) -> None:
+        agent = beszel_compose["services"]["beszel-agent"]
+        assert agent["environment"]["DOCKER_HOST"] == "tcp://127.0.0.1:2375"
+        assert not any("docker.sock" in volume for volume in agent["volumes"])
+
 
 class TestUptimeKumaDockerCompose:
     def test_uptime_kuma_service_present(
         self, uptime_kuma_compose: dict[str, Any]
     ) -> None:
         assert "uptime-kuma" in uptime_kuma_compose["services"]
+
+    def test_uses_socket_proxy(self, uptime_kuma_compose: dict[str, Any]) -> None:
+        uptime = uptime_kuma_compose["services"]["uptime-kuma"]
+        assert uptime["environment"]["DOCKER_HOST"] == "tcp://socket-proxy:2375"
+        assert not any("docker.sock" in volume for volume in uptime["volumes"])
+        assert "nexus_socket" in uptime["networks"]

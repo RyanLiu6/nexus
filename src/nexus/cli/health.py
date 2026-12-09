@@ -11,6 +11,7 @@ from nexus.health.checks import (
     check_all_services,
     check_disk_space,
     check_docker_containers,
+    check_secret_permissions,
     check_ssl_certificates,
 )
 from nexus.services import discover_services
@@ -55,6 +56,7 @@ def main(
 
     docker_status = check_docker_containers()
     disk_space = check_disk_space()
+    secret_permissions = check_secret_permissions()
 
     ssl_status: dict[str, bool] = {}
     if domain:
@@ -99,6 +101,12 @@ def main(
         for service, valid in ssl_status.items():
             status = "✅" if valid else "❌"
             print(f"  {status} {service}")
+
+    if secret_permissions:
+        print("\nSecret File Permissions:")
+        for path, secure in secret_permissions.items():
+            status = "✅" if secure else "⚠️"
+            print(f"  {status} {path}")
 
     if disk_space:
         print("\nDisk Space:")

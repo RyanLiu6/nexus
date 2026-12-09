@@ -1,6 +1,6 @@
 services:
   glance:
-    image: glanceapp/glance:latest
+    image: glanceapp/glance:latest@sha256:4d7445bc7971836858ffddee5d7501f1efbabb6e694a45b1dde1a789bb1943bb
     container_name: glance
     restart: unless-stopped
     deploy:
@@ -10,7 +10,7 @@ services:
         reservations:
           memory: 32M
     networks:
-      - nexus
+      - nexus_glance
     volumes:
       - ${NEXUS_ROOT_DIRECTORY}/services/glance/glance.generated.yml:/app/config/glance.yml:ro
       - /etc/localtime:/etc/localtime:ro
@@ -19,7 +19,7 @@ services:
       TZ: ${TZ:-America/Vancouver}
     labels:
       - "traefik.enable=true"
-      - "traefik.docker.network=nexus"
+      - "traefik.docker.network=nexus_glance"
       - "traefik.http.services.glance.loadbalancer.server.port=8080"
       - "traefik.http.routers.glance.rule=Host(`home.${NEXUS_DOMAIN}`)"
       - "traefik.http.routers.glance.entrypoints=https"
@@ -28,5 +28,6 @@ services:
       - "traefik.http.routers.glance.tls.certresolver=certchallenge"
 
 networks:
-  nexus:
-    external: true
+  nexus_glance:
+    name: nexus_glance
+    driver: bridge

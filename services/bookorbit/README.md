@@ -56,7 +56,7 @@ nexus deploy home
 ### Access
 
 - **URL:** `https://books.${NEXUS_DOMAIN}`
-- **Auth:** OIDC via Authentik (OIDC providers are configured within the Authentik UI) + Tailscale
+- **Auth:** OIDC via Pocket ID (providers are configured in the Pocket ID UI) + Tailscale
 - **Initial Setup:** Navigate to `https://books.${NEXUS_DOMAIN}` to complete the initial admin setup using your `bookorbit_setup_bootstrap_token`.
 
 ## Data Storage

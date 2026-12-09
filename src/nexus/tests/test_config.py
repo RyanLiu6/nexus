@@ -36,7 +36,6 @@ class TestPresets:
         services = resolve_preset("home")
         assert "sure" not in services
         assert "foundryvtt" not in services
-        assert "paperless" not in services
         assert "jellyfin" in services
         assert "transmission" in services
         assert "backups" in services

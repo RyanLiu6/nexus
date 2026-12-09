@@ -83,7 +83,6 @@ class TestDiscoverServices:
 
     def test_discover_services_includes_new_services(self) -> None:
         services = discover_services()
-        assert "paperless" in services
         assert "bookorbit" in services
 
     def test_get_all_service_names(self) -> None:

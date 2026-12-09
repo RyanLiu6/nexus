@@ -9,7 +9,7 @@ High-performance video integration platform and camera bridge running natively o
 - **Dashboard Port:** Native HTTPS on port `10443` (uses self-signed certificate).
 - **Reverse Proxy:** Traefik dynamic file rules in `services/traefik/rules/scrypted.yml` proxying `scrypted.{{ env `NEXUS_DOMAIN` }}` to `https://host.docker.internal:10443`.
 - **SSL / Insecure Transport:** Traefik uses `serversTransports` with `insecureSkipVerify: true` to trust Scrypted's local self-signed certificate while presenting a valid Let's Encrypt certificate on the external interface.
-- **Access Control:** Tailscale authentication middleware (`tailscale-chain@file`), restricted to `admins`.
+- **Access Control:** Tinyauth forward auth (`tinyauth-chain@file`), restricted to `admins`.
 
 ## Installation
 

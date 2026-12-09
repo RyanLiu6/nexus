@@ -12,7 +12,7 @@ Nexus orchestrates containerized services with Docker Compose and PyInfra. While
 - **Zero-config headless CLI:** Auto-downloads, extracts, and provisions the official HAOS ARM64 image.
 - **Background service:** Runs natively as a launchd background daemon via git-tracked LaunchAgent plists.
 - **Bridged networking:** Directly bridges to `en0` with a stable MAC address, granting HAOS its own LAN IP with full mDNS and Matter/Thread support.
-- **Prometheus metrics:** Native Prometheus endpoint on port 9210 for VM lifecycle, disk, and USB monitoring.
+- **Metrics:** Local metrics endpoint on port 9210 for VM lifecycle, disk, and USB monitoring.
 - **USB Passthrough (macOS 27+):** Dynamic accessory passthrough for Zigbee/Z-Wave/Thread coordinator dongles.
 
 ---
@@ -27,9 +27,9 @@ Nexus orchestrates containerized services with Docker Compose and PyInfra. While
 │   │ Docker Containers (Nexus)  │      │ HAVM (Native Virtualization)│   │
 │   │                            │      │                            │   │
 │   │  • Traefik (:80/:443)      │      │  • Home Assistant OS       │   │
-│   │  • Prometheus (:9090) ───────Scrapes──> • havm Metrics (:9210)  │   │
-│   │  • Grafana (:3000)         │      │  • Supervisor & Add-ons    │   │
-│   │  • Authentik (:9000)        │      │                            │   │
+│   │  • Uptime Kuma (:3001) ─────checks───> • havm Metrics (:9210)  │   │
+│   │  • Pocket ID + Tinyauth    │      │  • Supervisor & Add-ons    │   │
+│   │  • Glance                  │      │                            │   │
 │   │  • Backrest (:9898)        │      │                            │   │
 │   └─────────────┼──────────────┘      └─────────────┼──────────────┘   │
 │                 │                                   │                  │
@@ -101,7 +101,7 @@ metrics:
   type: prometheus
   prometheus:
     port: 9210
-    host: ["::"]  # Listen on all interfaces so Prometheus in Docker can scrape
+    host: ["127.0.0.1", "192.168.117.1"]  # Loopback + Docker bridge gateway only
 
 logging:
   format: text
@@ -158,7 +158,7 @@ http:
       entryPoints:
         - "https"
       middlewares:
-        - "tailscale-chain@file"
+        - "internal-chain@file"
       service: "homeassistant"
       tls:
         certResolver: "certchallenge"
@@ -194,11 +194,11 @@ In modern Home Assistant (2026+), reverse proxy settings are managed under **Set
 
 HAVM exposes a `/health` endpoint on port `9210` (configured via `metrics` in `services/homeassistant/config.yml`). Uptime Kuma monitors `http://host.docker.internal:9210/health` (keyword `OK`) and alerts Discord if the VM becomes unreachable.
 
-### 3. Nexus Authentik Dashboard
+### 3. Glance Dashboard
 
-Home Assistant is displayed under the **Core** services category on the Authentik Dashboard:
+Home Assistant is displayed under the **Core** services category on Glance:
 - Accessible directly via `https://ha.<domain>` over Tailscale.
-- Handled natively by Authentik Applications view:
+- Handled natively by the Glance dashboard config:
   ```yaml
   - Core:
     - homeassistant:
@@ -216,7 +216,7 @@ Home Assistant is displayed under the **Core** services category on the Authenti
 | View HAVM VM logs | `tail -f /opt/homebrew/var/log/havm.log` |
 | View Backup Sync logs | `tail -f /opt/homebrew/var/log/havm-backup-sync.log` |
 | Manually trigger backup sync | `/Users/ryanliu6/dev/nexus/services/homeassistant/sync-backups.sh` |
-| Check Prometheus metrics | `curl -s http://localhost:9210/metrics` |
+| Check HAVM metrics | `curl -s http://localhost:9210/metrics` |
 | Check VM health | `curl -s http://localhost:9210/health` |
 | Restart VM cleanly | `launchctl unload ~/Library/LaunchAgents/com.nexus.havm.plist && launchctl load ~/Library/LaunchAgents/com.nexus.havm.plist` |
 | Clean cached image archives | `havm cleanup` |

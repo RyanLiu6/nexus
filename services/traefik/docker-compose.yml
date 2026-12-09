@@ -1,6 +1,6 @@
 services:
   traefik:
-    image: traefik:v3.8
+    image: traefik:v3.8@sha256:00c9734983e74ae35a1fc18eaee9e9da13f3dde95c4e45b3b8c3b60e0dbd2d17
     container_name: traefik
     restart: unless-stopped
     command:
@@ -15,14 +15,20 @@ services:
         reservations:
           memory: 128M
     networks:
-      - nexus
+      nexus:
+        ipv4_address: 192.168.117.8
+      nexus_auth: {}
+      nexus_backrest: {}
+      nexus_teslamate: {}
+      nexus_glance: {}
+      nexus_socket: {}
+      nexus_transmission:
+        ipv4_address: 192.168.158.8
     ports:
       - 80:80
       - 443:443
-      - 127.0.0.1:8080:8080
     volumes:
       - /etc/localtime:/etc/localtime:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
       - ${NEXUS_ROOT_DIRECTORY}/services/traefik/traefik.yml:/traefik.yml:ro
       - ${NEXUS_ROOT_DIRECTORY}/services/traefik/rules:/rules:ro
       - ${NEXUS_DATA_DIRECTORY}/Config/traefik/letsencrypt:/letsencrypt
@@ -48,6 +54,56 @@ services:
       - "traefik.http.routers.dashboard.tls=true"
       - "traefik.http.routers.dashboard.tls.certresolver=certchallenge"
 
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest@sha256:2f1c79c16e1fb537eefaa200fb0a849a2c0356b73222f94cde252fa9de8dcfc4
+    container_name: socket-proxy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+        reservations:
+          memory: 16M
+    networks:
+      - nexus_socket
+    ports:
+      - "127.0.0.1:2375:2375"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      CONTAINERS: "1"
+      EVENTS: "1"
+      PING: "1"
+      VERSION: "1"
+      POST: "0"
+      ALL: "0"
+    labels:
+      - "traefik.enable=false"
+
 networks:
   nexus:
     external: true
+  nexus_auth:
+    name: nexus_auth
+    driver: bridge
+  nexus_backrest:
+    name: nexus_backrest
+    driver: bridge
+  nexus_teslamate:
+    name: nexus_teslamate
+    driver: bridge
+  nexus_glance:
+    name: nexus_glance
+    driver: bridge
+  nexus_socket:
+    name: nexus_socket
+    driver: bridge
+  nexus_transmission:
+    name: nexus_transmission
+    driver: bridge

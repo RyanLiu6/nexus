@@ -2,7 +2,7 @@
 # sync-backups.sh — Sync Home Assistant backups from HAOS VM to host disk.
 #
 # Pulls .tar backup files from the HAOS VM via SCP and stores them in
-# /Volumes/Data/Config/homeassistant/backups/ so they are included in
+# /Users/ryanliu6/Data/Config/homeassistant/backups/ so they are included in
 # Backrest's daily snapshots.
 #
 # Usage: Intended to be run periodically via launchd (com.nexus.havm-backup-sync.plist).
@@ -11,26 +11,29 @@ set -euo pipefail
 
 HAOS_HOST="192.168.50.161"
 HAOS_PORT="22222"
-HAOS_USER="root"
 HAOS_BACKUP_DIR="/mnt/data/supervisor/backup"
 LOCAL_BACKUP_DIR="/Users/ryanliu6/Data/Config/homeassistant/backups"
-SSH_KEY="$HOME/.ssh/ha_key"
-SSH_OPTS="-i $SSH_KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10"
+SSH_TARGET="ha"
+SSH_OPTS="-o BatchMode=yes -o ConnectTimeout=10"
 MAX_LOCAL_BACKUPS=3
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') [ha-backup-sync] $*"; }
+
+# Load the passphrase-protected HA key into the dedicated agent.
+export SSH_AUTH_SOCK="$HOME/.ssh/ha-agent.sock"
+"$HOME/.ssh/ha-agent-start.sh"
 
 # Ensure local backup directory exists
 mkdir -p "$LOCAL_BACKUP_DIR"
 
 # Check if HAOS VM is reachable
-if ! ssh $SSH_OPTS -p "$HAOS_PORT" "$HAOS_USER@$HAOS_HOST" "true" 2>/dev/null; then
+if ! ssh $SSH_OPTS "$SSH_TARGET" "true" 2>/dev/null; then
     log "ERROR: Cannot reach HAOS VM at $HAOS_HOST:$HAOS_PORT — skipping sync"
     exit 1
 fi
 
 # List newest MAX_LOCAL_BACKUPS remote backups (sorted newest-first by remote mtime)
-remote_files=$(ssh $SSH_OPTS -p "$HAOS_PORT" "$HAOS_USER@$HAOS_HOST" \
+remote_files=$(ssh $SSH_OPTS "$SSH_TARGET" \
     "ls -1t $HAOS_BACKUP_DIR/*.tar 2>/dev/null | head -n $MAX_LOCAL_BACKUPS" || true)
 
 if [[ -z "$remote_files" ]]; then
@@ -50,8 +53,7 @@ while IFS= read -r remote_path; do
     fi
 
     log "Syncing: $filename"
-    scp -O -p $SSH_OPTS -P "$HAOS_PORT" \
-        "$HAOS_USER@$HAOS_HOST:$remote_path" "$local_path"
+    scp -O -p $SSH_OPTS "$SSH_TARGET:$remote_path" "$local_path"
     ((synced++)) || true
 done <<< "$remote_files"
 

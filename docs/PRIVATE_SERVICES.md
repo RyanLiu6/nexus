@@ -6,7 +6,7 @@ The Nexus homelab framework supports a "private overlay" mechanism. This allows 
 
 The deployment toolchain automatically detects the presence of a private directory and dynamically merges its contents into your homelab deployment at runtime.
 
-Private services benefit from all the same automated features as public services (Tailscale access control, Traefik routing, Authentik App integration) while remaining completely isolated.
+Private services benefit from all the same automated features as public services (Tailscale access control, Traefik routing, Pocket ID + Tinyauth integration) while remaining completely isolated.
 
 ### Auto-Detection
 
@@ -65,7 +65,7 @@ services:
       - traefik.docker.network=nexus
       - traefik.http.routers.my-secret-app.rule=Host(`secret.${NEXUS_DOMAIN}`)
       - traefik.http.routers.my-secret-app.entrypoints=https
-      - traefik.http.routers.my-secret-app.middlewares=tailscale-chain@file
+      - traefik.http.routers.my-secret-app.middlewares=tinyauth-chain@file
       - traefik.http.routers.my-secret-app.tls=true
       - traefik.http.routers.my-secret-app.tls.certresolver=certchallenge
 ```
@@ -104,7 +104,7 @@ When you run `inv deploy`:
 1. **Manifest Discovery**: `src/nexus/services.py` scans `nexus/services/` AND `nexus-private/services/`. It compiles a master dictionary of all `service.yml` manifests.
 2. **Preset Merging**: `src/nexus/config.py` loads the public `presets.yml` and then intelligently merges any configurations found in the private `presets.yml`.
 3. **PyInfra Generation**: The PyInfra playbook takes the merged preset list. It loops through both the public and private service directories, appending every matching `docker-compose.yml` fragment into the single, massive `docker-compose.yml` placed in the Nexus root.
-4. **Dashboard Links**: Authentik acts as the application dashboard, allowing you to link your private apps securely without committing those links to the public repo.
+4. **Dashboard Links**: Glance acts as the application dashboard, allowing you to link your private apps securely without committing those links to the public repo.
 
 ## Adding a New Service (Quickstart)
 

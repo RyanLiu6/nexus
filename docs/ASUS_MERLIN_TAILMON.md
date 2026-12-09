@@ -65,7 +65,7 @@ ping -c 2 headscale.<YOUR_DOMAIN>
 
 With this in place:
 * The router connects to Headscale directly over LAN without NAT loopback issues.
-* Any home device connected to your Wi-Fi can navigate to `https://service.<YOUR_DOMAIN>`, bypass Tailscale, hit Traefik directly (which permits `192.168.0.0/16`), and authenticate via Authentik at full local network speeds.
+* Any home device connected to your Wi-Fi can navigate to `https://service.<YOUR_DOMAIN>`, bypass Tailscale, hit Traefik directly (which permits `192.168.0.0/16`), and authenticate via Tinyauth at full local network speeds.
 
 ### Step 5b: Generate a Headscale Auth Key
 On your host server running Headscale, find the User ID for your infrastructure user:
