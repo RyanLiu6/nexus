@@ -21,7 +21,7 @@ Self-hosted homelab for personal services, media streaming, and productivity too
 | Auth | Pocket ID (OIDC) + Tinyauth (Traefik ForwardAuth) + Headscale |
 | Proxy | Cloudflare DNS |
 | Config | PyInfra (generates docker-compose.yml) |
-| Secrets | SOPS (planned) / YAML |
+| Secrets | SOPS (age-encrypted YAML) |
 | CLI | Python + Invoke |
 
 ## Quick Start
@@ -71,7 +71,7 @@ invoke ops --daily               # Daily maintenance
 **Core:** traefik, headscale, ddns, beszel, uptime-kuma, homeassistant, scrypted, fregata
 **Auth & Dashboard:** pocket-id, tinyauth, glance
 **Media:** jellyfin, transmission
-**Apps:** bookorbit, teslamate *(optional: foundryvtt, sure)*
+**Apps:** bookorbit, teslamate *(optional: foundryvtt, sure, paperless)*
 **Utils:** backups
 
 ## Access Control

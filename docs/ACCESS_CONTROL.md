@@ -152,6 +152,7 @@ Network-level access control applied directly by Headscale:
 Tinyauth is the ForwardAuth provider for `tinyauth-chain`. It relies on Pocket
 ID group claims (`groups` scope) and `TINYAUTH_AUTH_ACLS_POLICY=deny`.
 
+- `TINYAUTH_AUTH_TRUSTEDPROXIES` must be Traefik's static IP on `nexus_auth` (`192.168.156.8`); update it if that IP changes.
 - `TINYAUTH_OAUTH_WHITELIST` must be non-empty. Tinyauth checks it at the OAuth
   callback; with `deny` and an empty value, every login is rejected before app
   ACLs run. It is `/.+/` so Pocket ID users can authenticate; app groups still
@@ -171,7 +172,7 @@ These apps do not use Tinyauth and must be secured at their own layer:
 | Pocket ID | Passkeys; signups disabled |
 | Headscale / Headplane | Pocket ID OIDC |
 | BookOrbit | Pocket ID OIDC |
-| Home Assistant | HA user auth + MFA |
+| Home Assistant | HA user auth (MFA not yet enrolled) |
 | Jellyfin / Virtue | Jellyfin user auth |
 | FoundryVTT | App auth |
 

@@ -34,3 +34,4 @@ repos:
           - types-Flask
         args: [--ignore-missing-imports]
         files: ^(src/|services/)
+        exclude: ^src/.*/tests/

@@ -33,6 +33,7 @@ Nexus bundles **[Headplane](https://github.com/tale/headplane)**, an open-source
 
 - **URL**: `https://headplane.<your-domain>`
 - **Security**: The UI router is protected by Traefik's `internal-chain` middleware, ensuring only authenticated VPN users with admin privileges can load the page.
+- **Container user**: Headplane runs as root inside the container (accepted risk; required to write its bind-mounted data directory). Revisit if the image supports a non-root user with matching volume ownership.
 
 ### First-Time Login / API Key Generation
 

@@ -1,133 +1,86 @@
 # Transmission <img src="https://upload.wikimedia.org/wikipedia/commons/6/6d/Transmission_icon.png" width="24">
 
-[Transmission](https://transmissionbt.com/) is a highly customizable and free BitTorrent client.
+[Transmission](https://transmissionbt.com/) is a BitTorrent client running in the
+LinuxServer image behind Gluetun/ProtonVPN.
 
-Docker Image is from Linuxserver, found [here](https://hub.docker.com/r/linuxserver/transmission).
+## Deployment
 
-## Setup
+Transmission is part of the `home` preset:
 
-1. **Create an `.env` file:**
-   ```ini
-   TRANSMISSION_USERNAME=<your_username>
-   TRANSMISSION_PASSWORD=<your_password>
-   TRANSMISSION_DOMAIN=transmission.yourdomain.com
-   DATA_DIRECTORY=/path/to/data
-   ```
+```bash
+invoke deploy --preset home
+```
 
-2. **Open port 51413** for peer connections:
+- **Network:** `network_mode: service:gluetun`; Gluetun joins only the isolated
+  `nexus_transmission` bridge, which Traefik also joins.
+- **Config:** `${NEXUS_DATA_DIRECTORY}/Config/transmission/settings.json`
+- **RPC:** port `9091`, internal only. The UI is routed by Traefik and protected
+  by `tinyauth-chain@file`.
+- **Peer port:** forwarded by Gluetun/ProtonVPN; do not publish `51413` manually.
 
-   **ufw (Linux):**
-   ```bash
-   sudo ufw allow 51413
-   ```
+## Security
 
-   **pf (macOS):** Add to `/etc/pf.conf`:
-   ```
-   pass in proto tcp from any to any port 51413
-   ```
-   Then: `sudo pfctl -f /etc/pf.conf && sudo pfctl -e`
+| Control | Value |
+|---------|-------|
+| RPC password | none (accepted risk) |
+| RPC IP whitelist | `127.0.0.1,192.168.158.8` (Traefik on `nexus_transmission`) |
+| RPC host whitelist | `transmission.<domain>,localhost,127.0.0.1` |
+| Network reachability | only Traefik joins `nexus_transmission` |
+| UI authentication | Traefik `tinyauth-chain@file` |
 
-3. **Create config directory:**
-   ```bash
-   mkdir -p $DATA_DIRECTORY/Config/transmission
-   cp settings.json $DATA_DIRECTORY/Config/transmission/
-   ```
+The LinuxServer init script applies `WHITELIST` and `HOST_WHITELIST` from
+`services/transmission/docker-compose.yml` on every container start. Keep
+`127.0.0.1` in both lists so the container healthcheck and Gluetun port-forward
+hook continue to work.
 
-4. **Configure download directories** in `docker-compose.yml`:
-   ```yaml
-   volumes:
-     - ${DATA_DIRECTORY}/Media:/downloads
-     - ${DATA_DIRECTORY}/Media/queue:/watch
-   ```
-
-5. **Run:**
-   ```bash
-   docker compose up -d
-   ```
+Accepted risk: because RPC has no password, a compromise of Traefik or Gluetun
+still exposes Transmission RPC. The whitelist and network isolation are the
+only controls.
 
 ## Backups
 
-```bash
-# Weekly backup
-0 0 * * 4 tar -cf $DATA_DIRECTORY/Backups/transmission/$(date +%F).tar $DATA_DIRECTORY/Config/transmission
-```
+Transmission config lives under `Config/transmission` and is included in the
+Backrest daily snapshot. Downloaded media under `Media` is not backed up by
+Backrest; back that up separately if needed.
 
 ---
 
 ## Troubleshooting
 
-### Can't Download
+### Web UI not accessible
 
-**Symptoms:** Torrents stuck at 0%
+1. Check Traefik labels and the `nexus_transmission` network.
+2. Verify the container: `docker ps | grep transmission`.
+3. Check `docker logs transmission`.
+4. Confirm the request Host header matches the whitelist.
 
-**Solutions:**
-1. Check port forwarding (51413)
-2. Verify download directory exists
-3. Check disk space: `df -h`
-4. Check torrent tracker status
+### Can't download
 
-### Slow Downloads
+1. Check Gluetun/ProtonVPN port forwarding.
+2. Verify the download directory exists and has free space.
+3. Check the tracker status.
 
-**Solutions:**
-1. Check ISP throttling
-2. Verify port 51413 is open
-3. Increase peer connections in settings
-4. Check torrent seeders/leechers ratio
+### Slow downloads
 
-### Web UI Not Accessible
-
-1. Check Traefik labels
-2. Verify container: `docker ps | grep transmission`
-3. Check port 9091
-4. Check Tailscale Access middleware
+1. Check ISP throttling.
+2. Verify the forwarded peer port.
+3. Increase peer connections or pick a healthier torrent.
 
 ---
 
-## Useful Commands
+## Useful commands
 
 ```bash
-# View logs
 docker logs transmission -f
-
-# Restart
 docker restart transmission
-
-# List active torrents
 docker exec transmission transmission-remote -l
-
-# Add torrent via CLI
 docker exec transmission transmission-remote -a "magnet:?xt=..."
-
-# Remove all torrents
 docker exec transmission transmission-remote -t all -r
 ```
 
----
-
-## Security
-
-**Network isolation:** Transmission shares gluetun's namespace, and gluetun
-joins only the dedicated `nexus_transmission` bridge with Traefik. No other
-container can reach `gluetun:9091`, so the unauthenticated RPC endpoint is
-bound to a private path. The UI is protected by `tinyauth-chain@file`.
-
-Transmission is a powerful tool - keep it protected!
-
----
-
-## Port Configuration
+## Ports
 
 | Port | Purpose |
 |------|---------|
-| 9091 | Web UI |
-| 51413 | BitTorrent TCP |
-| 51413/udp | BitTorrent UDP |
-
----
-
-## Maintenance
-
-- Regularly clean up completed torrents
-- Monitor disk space
-- Review download directories
-- Check settings.json for optimal configuration
+| 9091 | RPC/Web UI (internal only; reached through Traefik) |
+| 51413 | Peer traffic (forwarded by Gluetun) |

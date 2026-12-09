@@ -9,10 +9,11 @@ Docker Image is from Traefik, found [here](https://hub.docker.com/r/traefik/trae
 - **Entrypoints:**
   - `http` (:80) — Permanently redirects (301) all traffic to `https` (:443)
   - `https` (:443) — TLS termination with Let's Encrypt certificates
-  - `traefik` (:8080) — Internal dashboard and ping endpoint
+  - `traefik` (:8080) — Internal dashboard and ping endpoint; never published to the host. The dashboard is routed over HTTPS with Tinyauth.
 - **Providers:**
-  - **Docker Provider:** Discovers containers with `traefik.enable=true` labels on the network named by `traefik.docker.network`
+  - **Docker Provider:** Connects through the read-only `socket-proxy` (`tcp://socket-proxy:2375`) and discovers containers with `traefik.enable=true` labels on the network named by `traefik.docker.network`
   - **File Provider:** Loads dynamic router/service definitions from `/rules` (`services/traefik/rules/`), including middlewares, TLS configuration, and external VMs like Home Assistant (`services/traefik/rules/homeassistant.yml`)
+- **Networks:** Traefik joins `nexus`, `nexus_auth`, `nexus_backrest`, `nexus_teslamate`, `nexus_glance`, `nexus_socket`, and `nexus_transmission`; each app stays on its isolated bridge.
 - **Certificates:** Automated wildcard/subdomain DNS-01 challenges via Cloudflare (`certchallenge` resolver)
 - **Authentication & Security:** Tailscale-only requests route through `internal-chain@file` (IP allowlist + security headers); forward-auth apps use `tinyauth-chain@file`.
 

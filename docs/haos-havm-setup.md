@@ -142,6 +142,24 @@ ln -sf ~/dev/nexus/services/homeassistant/com.nexus.havm-backup-sync.plist ~/Lib
 launchctl load ~/Library/LaunchAgents/com.nexus.havm-backup-sync.plist
 ```
 
+### Backup encryption key
+
+Automatic backups are encrypted (`protected: true`). The key is required to restore and is not stored in this repository.
+
+1. In Home Assistant: **Settings → System → Backups → three-dot menu → Backup encryption key**.
+2. Store the key in `config/secrets.enc.yml` as `ha_backup_password` (SOPS).
+3. Do not rotate it without a tested restore; existing backups become unrecoverable.
+
+### Security verification (2026-12-08)
+
+| Control | State |
+|---------|-------|
+| `http.trusted_proxies` | `127.0.0.1`, `::1`, `192.168.117.0/24` (Traefik), `192.168.50.0/24` (host LAN), `100.64.0.0/10` (Tailscale) |
+| `ip_ban_enabled` / `login_attempts_threshold` | `true` / `5` |
+| MFA | not enrolled on any user (open) |
+| Direct LAN HTTP port 80 | open on the HAOS VM; router rule is required to block it (open) |
+| Backups | encrypted; key not yet in SOPS (open) |
+
 ---
 
 ## Nexus Integrations

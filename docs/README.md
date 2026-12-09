@@ -19,6 +19,9 @@ Each service has its own README in `services/<name>/README.md`:
 | Service | Purpose |
 |---------|---------|
 | traefik | Reverse proxy |
+| pocket-id | OIDC identity provider |
+| tinyauth | Forward-auth gateway |
+| glance | Dashboard |
 | beszel | Host & Docker container monitoring |
 | uptime-kuma | Uptime & TLS certificate monitoring |
 | homeassistant | Home automation platform (HAVM) |
@@ -29,6 +32,9 @@ Each service has its own README in `services/<name>/README.md`:
 | transmission | BitTorrent client |
 | bookorbit | Book library |
 | foundryvtt | Virtual tabletop (public) |
+| teslamate | Tesla data logging |
+| paperless | Optional document management |
+| scrypted | HomeKit/Home Assistant camera bridge |
 
 ## Troubleshooting
 
