@@ -28,9 +28,9 @@ nexus-private/
 ├── config/
 │   └── presets.yml      # (Optional) Extends or overrides public presets
 ├── rules/
-│   └── custom.yml       # (Optional) Private Traefik rules (e.g., amane.yml)
+│   └── custom.yml       # (Optional) Private Traefik rules
 └── services/            # (Optional) Private service definitions
-    ├── amane/
+    ├── my-service/
     │   ├── docker-compose.yml
     │   └── service.yml
     └── my-secret-app/

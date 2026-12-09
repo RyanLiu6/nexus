@@ -101,7 +101,7 @@ metrics:
   type: prometheus
   prometheus:
     port: 9210
-    host: ["127.0.0.1", "192.168.117.1"]  # Loopback + Docker bridge gateway only
+    host: ["127.0.0.1", "<docker-bridge-gateway>"]  # Loopback + Docker bridge gateway only
 
 logging:
   format: text
@@ -150,15 +150,17 @@ Automatic backups are encrypted (`protected: true`). The key is required to rest
 2. Store the key in `config/secrets.enc.yml` as `ha_backup_password` (SOPS).
 3. Do not rotate it without a tested restore; existing backups become unrecoverable.
 
-### Security verification (2026-12-08)
+### Security verification
 
-| Control | State |
-|---------|-------|
-| `http.trusted_proxies` | `127.0.0.1`, `::1`, `192.168.117.0/24` (Traefik), `192.168.50.0/24` (host LAN), `100.64.0.0/10` (Tailscale) |
-| `ip_ban_enabled` / `login_attempts_threshold` | `true` / `5` |
-| MFA | not enrolled on any user (open) |
-| Direct LAN HTTP port 80 | open on the HAOS VM; router rule is required to block it (open) |
-| Backups | encrypted; key not yet in SOPS (open) |
+Read-only checks are performed over `ssh ha`:
+
+- `http.trusted_proxies` includes loopback, the Traefik Docker network, the host LAN, and Tailscale.
+- `ip_ban_enabled` and `login_attempts_threshold` are set.
+- MFA is not currently enrolled; a strong password is the accepted control.
+- Direct LAN HTTP port 80 remains reachable on the HAOS VM; router/firewall control is an open item.
+- Automatic backups are encrypted; the key must be stored in SOPS and tested.
+
+Detailed results and addresses stay in the private docs workspace.
 
 ---
 
@@ -233,7 +235,7 @@ Home Assistant is displayed under the **Core** services category on Glance:
 | Check HAVM service status | `launchctl list \| grep havm` |
 | View HAVM VM logs | `tail -f /opt/homebrew/var/log/havm.log` |
 | View Backup Sync logs | `tail -f /opt/homebrew/var/log/havm-backup-sync.log` |
-| Manually trigger backup sync | `/Users/ryanliu6/dev/nexus/services/homeassistant/sync-backups.sh` |
+| Manually trigger backup sync | `~/dev/nexus/services/homeassistant/sync-backups.sh` |
 | Check HAVM metrics | `curl -s http://localhost:9210/metrics` |
 | Check VM health | `curl -s http://localhost:9210/health` |
 | Restart VM cleanly | `launchctl unload ~/Library/LaunchAgents/com.nexus.havm.plist && launchctl load ~/Library/LaunchAgents/com.nexus.havm.plist` |
