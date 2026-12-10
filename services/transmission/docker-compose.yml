@@ -23,8 +23,8 @@ services:
       - TZ=${TZ}
       - DOCKER_MODS=linuxserver/mods:transmission-floodui
       - NEXUS_ROOT_DIRECTORY=${NEXUS_ROOT_DIRECTORY}
-      # RPC whitelist: Traefik IP on nexus_transmission + host header
-      - WHITELIST=127.0.0.1,192.168.158.8
+      # RPC whitelist: Traefik + Uptime Kuma IPs on nexus_transmission
+      - WHITELIST=127.0.0.1,192.168.158.8,192.168.158.9
       - HOST_WHITELIST=transmission.${NEXUS_DOMAIN},localhost,127.0.0.1
       # No RPC password; whitelist is the only control (accepted risk).
     healthcheck:

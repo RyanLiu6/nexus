@@ -23,9 +23,9 @@ invoke deploy --preset home
 | Control | Value |
 |---------|-------|
 | RPC password | none (accepted risk) |
-| RPC IP whitelist | `127.0.0.1` plus Traefik's static IP on `nexus_transmission` |
+| RPC IP whitelist | `127.0.0.1` plus Traefik's and Uptime Kuma's static IPs on `nexus_transmission` |
 | RPC host whitelist | `transmission.<domain>,localhost,127.0.0.1` |
-| Network reachability | only Traefik joins `nexus_transmission` |
+| Network reachability | only Traefik and Uptime Kuma join `nexus_transmission` |
 | UI authentication | Traefik `tinyauth-chain@file` |
 
 The LinuxServer init script applies `WHITELIST` and `HOST_WHITELIST` from
