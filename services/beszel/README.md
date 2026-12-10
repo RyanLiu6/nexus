@@ -5,7 +5,7 @@ Lightweight host and Docker container monitoring (Hub + Agent) exposed at `https
 ## Architecture
 
 - **beszel** (`henrygd/beszel:latest`): Web UI + PocketBase backend behind Traefik (`internal-chain@file`, Tailscale-only).
-- **beszel-agent** (`henrygd/beszel-agent:latest`): Runs in `network_mode: host`, mounts `/var/run/docker.sock:ro`, and communicates with the Hub over a shared Unix socket (`beszel-socket:/beszel_socket`).
+- **beszel-agent** (`henrygd/beszel-agent:latest`): Runs in `network_mode: host`, reads Docker state through the read-only `socket-proxy` at `tcp://127.0.0.1:2375`, and communicates with the Hub over a shared Unix socket (`beszel-socket:/beszel_socket`).
 
 ## Secrets (`config/secrets.enc.yml`)
 

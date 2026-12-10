@@ -73,6 +73,10 @@ services:
           memory: 16M
     networks:
       - nexus_socket
+    ports:
+      # Loopback only: beszel-agent runs with host networking and reaches the
+      # proxy at 127.0.0.1:2375. Never publish this on a LAN interface.
+      - "127.0.0.1:2375:2375"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
