@@ -41,6 +41,8 @@ TAG="$(basename "$SOURCE_DIR")"
 LOCK_DIR="/tmp/nexus-protondrive-${TAG}.lock"
 GLOBAL_LOCK_DIR="/tmp/nexus-protondrive-global.lock"
 MARKER="/tmp/nexus-protondrive-${TAG}.last-success"
+LOCK_OWNED=0
+GLOBAL_LOCK_OWNED=0
 if [[ -z "${DISCORD_WEBHOOK_URL:-}" && -f "$ENV_FILE" ]]; then
     DISCORD_WEBHOOK_URL="$(grep -E '^DISCORD_WEBHOOK_URL=' "$ENV_FILE" | head -n1 | cut -d= -f2- || true)"
 fi
@@ -74,8 +76,12 @@ fire_failed_alert() {
 on_exit() {
     local exit_code=$?
     set +e
-    rmdir "$LOCK_DIR" 2>/dev/null || true
-    rmdir "$GLOBAL_LOCK_DIR" 2>/dev/null || true
+    if [ "$LOCK_OWNED" -eq 1 ]; then
+        rmdir "$LOCK_DIR" 2>/dev/null || true
+    fi
+    if [ "$GLOBAL_LOCK_OWNED" -eq 1 ]; then
+        rmdir "$GLOBAL_LOCK_DIR" 2>/dev/null || true
+    fi
     if [ ${#STOPPED_CONTAINERS[@]} -gt 0 ]; then
         log "Starting containers: ${STOPPED_CONTAINERS[*]}"
         docker start "${STOPPED_CONTAINERS[@]}" || log "WARNING: Some containers failed to start"
@@ -93,6 +99,7 @@ if ! mkdir "$LOCK_DIR" 2>/dev/null; then
     log "Another sync is already running; skipping"
     exit 0
 fi
+LOCK_OWNED=1
 
 # Serialize the two ProtonDrive jobs; concurrent FileProvider scans deadlock.
 GLOBAL_WAIT=0
@@ -105,6 +112,7 @@ while ! mkdir "$GLOBAL_LOCK_DIR" 2>/dev/null; do
     sleep 30
     GLOBAL_WAIT=$((GLOBAL_WAIT + 30))
 done
+GLOBAL_LOCK_OWNED=1
 
 if [ ! -d "$SOURCE_DIR" ]; then
     FAILURE_REASON="source directory does not exist: $SOURCE_DIR"
