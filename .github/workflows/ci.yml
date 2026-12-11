@@ -97,6 +97,7 @@ jobs:
           FOUNDRYVTT_DATA_DIRECTORY: /tmp/nexus/foundryvtt
           PAPERLESS_DOCUMENTS_DIRECTORY: /tmp/nexus/paperless
           SURE_DATA_DIRECTORY: /tmp/nexus/sure
+          PIGALLERY2_PICTURES_DIRECTORY: /tmp/nexus/pictures
           TZ: UTC
           RESTIC_PASSWORD: dummy
         run: |

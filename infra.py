@@ -336,6 +336,9 @@ env_lines.append(
     f"BOOKORBIT_BOOKS_DIRECTORY={shlex.quote(f'{userdata_dir}/bookorbit')}"
 )
 env_lines.append(f"SURE_DATA_DIRECTORY={shlex.quote(f'{userdata_dir}/sure')}")
+env_lines.append(
+    f"PIGALLERY2_PICTURES_DIRECTORY={shlex.quote(f'{NEXUS_NAS}/Media/same/pictures')}"
+)
 
 # Compute DDNS domains dynamically from public service manifests + headscale
 domain = secrets.get("nexus_domain", "")

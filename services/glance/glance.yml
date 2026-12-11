@@ -37,7 +37,9 @@ pages:
                   - title: Transmission
                     url: https://transmission.${NEXUS_DOMAIN}
                     icon: si:transmission
-
+                  - title: Gallery
+                    url: https://gallery.${NEXUS_DOMAIN}
+                    icon: mdi:image-multiple
               - title: Infrastructure & Monitoring
                 links:
                   - title: Pocket ID

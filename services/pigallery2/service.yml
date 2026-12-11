@@ -1,0 +1,6 @@
+name: pigallery2
+description: Directory-first photo and video gallery
+subdomain: gallery
+dependencies:
+- traefik
+- tinyauth

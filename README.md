@@ -70,7 +70,7 @@ invoke ops --daily               # Daily maintenance
 
 **Core:** traefik, headscale, ddns, beszel, uptime-kuma, homeassistant, scrypted, fregata
 **Auth & Dashboard:** pocket-id, tinyauth, glance
-**Media:** jellyfin, transmission
+**Media:** jellyfin, transmission, pigallery2
 **Apps:** bookorbit, teslamate *(optional: foundryvtt, sure, paperless)*
 **Utils:** backups
 

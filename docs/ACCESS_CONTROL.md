@@ -88,6 +88,7 @@ sudo tailscale up --login-server https://headscale.<your-domain> --advertise-tag
 | Transmission | ✅ | none | ❌ | ✅ | ❌ |
 | Sure | ✅ | app login | ❌ | ✅ | ❌ |
 | TeslaMate | ✅ | none | ❌ | ✅ | ❌ |
+| Gallery | ✅ | app login | ❌ | ✅ | ❌ |
 | Scrypted | ✅ | app login | ❌ | ✅ | ❌ |
 | Amane | ✅ | app login | ❌ | ✅ | ❌ |
 | Virtue | ✅ | Jellyfin | ❌ | ✅ | ✅ |
@@ -118,6 +119,7 @@ non-empty OAuth whitelist, and its required Pocket ID group.
 | `traefik` | `traefik.<NEXUS_DOMAIN>` | `admins` |
 | `uptime` | `uptime.<NEXUS_DOMAIN>` | `admins` |
 | `home` | `home.<NEXUS_DOMAIN>` | `admins` |
+| `gallery` | `gallery.<NEXUS_DOMAIN>` | `admins` |
 | `amane` | `amane.<NEXUS_DOMAIN>` | `admins` |
 | `virtue` | `virtue.<NEXUS_DOMAIN>` | `admins,members` |
 | `scrypted` | `scrypted.<NEXUS_DOMAIN>` | `admins` |
