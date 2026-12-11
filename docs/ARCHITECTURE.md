@@ -143,6 +143,7 @@ home:
     - glance
     - tailscale-proton
     - teslamate
+    - pigallery2
 ```
 
 ## Services
@@ -157,6 +158,7 @@ home:
 | **uptime-kuma** | HTTP/TLS/container uptime monitoring | Admin (Tailscale) |
 | **jellyfin** | Media server | Admin |
 | **transmission** | Torrent client | Admin |
+| **pigallery2** | Photo gallery | Admin (Tinyauth + app login) |
 | **foundryvtt** | Virtual tabletop | Admin + Gaming |
 | **sure** | Finance tracking | Admin + Wife |
 | **bookorbit** | Book library | Admin |

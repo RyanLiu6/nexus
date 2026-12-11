@@ -10,6 +10,7 @@ PROTECTED_APPS = {
     "amane": "admins",
     "backups": "admins",
     "home": "admins",
+    "gallery": "admins",
     "scrypted": "admins",
     "sure": "admins",
     "teslamate": "admins",
