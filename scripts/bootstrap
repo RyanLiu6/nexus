@@ -15,23 +15,51 @@ fi
 
 echo "📦 Detected OS: $OS"
 
+# Pinned installer scripts. Checksums intentionally fail bootstrap when upstream
+# changes; review the new script and update the hash deliberately.
+UV_INSTALL_URL="https://astral.sh/uv/install.sh"
+UV_INSTALL_SHA256="6a1d7a83617dc91eaf8a991bc49a9995582d729805fb49eccc4706e9066c0f4d"
+BREW_INSTALL_URL="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
+BREW_INSTALL_SHA256="1a3e980f037257256f665a6dd3a67091d6f760e62459ea73c1bbd2e454c6530b"
+TOFU_INSTALL_URL="https://get.opentofu.org/install-opentofu.sh"
+TOFU_INSTALL_SHA256="e4e899ae7bd86241fd17ad99e9d32f5b2d20a11b1a40d088acabb6e06dba49c5"
+DOCKER_INSTALL_URL="https://get.docker.com"
+DOCKER_INSTALL_SHA256="c9e2607b313b7a208027fa225b9d0454e72c9ff4cd0e2c5f7a9edd8eb6a890e4"
+
+fetch_verified() {
+    local url="$1" expected="$2" dest="$3"
+    curl -fsSL --proto '=https' --tlsv1.2 "$url" -o "$dest"
+    local actual
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual="$(sha256sum "$dest" | awk '{print $1}')"
+    else
+        actual="$(shasum -a 256 "$dest" | awk '{print $1}')"
+    fi
+    if [[ "$actual" != "$expected" ]]; then
+        echo "❌ Checksum mismatch for $url" >&2
+        rm -f "$dest"
+        exit 1
+    fi
+}
+
 # Install uv if not found
 if ! command -v uv &> /dev/null; then
     echo "Installing uv..."
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    source $HOME/.cargo/env
+    tmp="$(mktemp)"
+    fetch_verified "$UV_INSTALL_URL" "$UV_INSTALL_SHA256" "$tmp"
+    sh "$tmp"
+    rm -f "$tmp"
+    source "$HOME/.local/bin/env" 2>/dev/null || source "$HOME/.cargo/env" 2>/dev/null || true
 fi
 
 # Install system dependencies
 if [[ "$OS" == "macos" ]]; then
     if ! command -v brew &> /dev/null; then
         echo "Installing Homebrew..."
-        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    fi
-
-    if ! command -v ansible &> /dev/null; then
-        echo "Installing ansible..."
-        brew install ansible
+        tmp="$(mktemp)"
+        fetch_verified "$BREW_INSTALL_URL" "$BREW_INSTALL_SHA256" "$tmp"
+        NONINTERACTIVE=1 /bin/bash "$tmp"
+        rm -f "$tmp"
     fi
 
     if ! command -v tofu &> /dev/null && ! command -v opentofu &> /dev/null; then
@@ -46,15 +74,21 @@ if [[ "$OS" == "macos" ]]; then
     fi
 else
     sudo apt update
-    sudo apt install -y ansible software-properties-common
+    sudo apt install -y software-properties-common
 
     if ! command -v tofu &> /dev/null && ! command -v terraform &> /dev/null; then
         echo "Installing OpenTofu..."
-        curl -fsSL https://get.opentofu.org/install-opentofu.sh | sudo sh -s -- --install-method deb
+        tmp="$(mktemp)"
+        fetch_verified "$TOFU_INSTALL_URL" "$TOFU_INSTALL_SHA256" "$tmp"
+        sudo sh "$tmp" --install-method deb
+        rm -f "$tmp"
     fi
 
     if ! command -v docker &> /dev/null; then
-        curl -fsSL https://get.docker.com | sh
+        tmp="$(mktemp)"
+        fetch_verified "$DOCKER_INSTALL_URL" "$DOCKER_INSTALL_SHA256" "$tmp"
+        sudo sh "$tmp"
+        rm -f "$tmp"
         sudo usermod -aG docker "$USER"
     fi
 fi

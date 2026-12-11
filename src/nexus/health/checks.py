@@ -1,8 +1,11 @@
 import asyncio
 import logging
+import os
 import shutil
+import stat
 import subprocess
 import time
+from pathlib import Path
 from typing import Optional
 
 import aiohttp
@@ -178,3 +181,34 @@ def check_ssl_certificates(domain: str) -> dict[str, bool]:
         return ssl_status
     except Exception:
         return {}
+
+
+_DATA_DIR = Path(os.environ.get("NEXUS_DATA_DIRECTORY", "/Volumes/Data"))
+SECRET_MODE_PATHS = [
+    Path(".env"),
+    Path("config/secrets.enc.yml"),
+    Path("terraform/terraform.tfstate"),
+    Path("services/headscale/headplane.yaml"),
+    Path("services/foundryvtt/s3.json"),
+    _DATA_DIR / "Config/tinyauth/tinyauth.db",
+    _DATA_DIR / "Config/headscale/db.sqlite",
+    _DATA_DIR / "Config/pocket-id/pocket-id.db",
+    Path.home() / "Fregata/config.yaml",
+]
+
+
+def check_secret_permissions(
+    paths: Optional[list[Path]] = None,
+) -> dict[str, bool]:
+    """Return whether known secret files are inaccessible to group/other.
+
+    Missing files are skipped. Contents are never read or printed.
+    """
+    results: dict[str, bool] = {}
+    for path in paths or SECRET_MODE_PATHS:
+        try:
+            mode = path.stat().st_mode
+        except OSError:
+            continue
+        results[str(path)] = (mode & (stat.S_IRWXG | stat.S_IRWXO)) == 0
+    return results

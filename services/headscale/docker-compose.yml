@@ -1,6 +1,6 @@
 services:
   headscale:
-    image: headscale/headscale:v0.29.8
+    image: headscale/headscale:v0.29.8@sha256:f549a444481d7ab0ad8b506a7ee43cadb00001a20fbaec34b56f8ccb136735e0
     container_name: headscale
     restart: unless-stopped
     command: serve
@@ -11,7 +11,7 @@ services:
         reservations:
           memory: 64M
     networks:
-      - nexus
+      - nexus_auth
     ports:
       - "26478:26478/udp"
     volumes:
@@ -28,14 +28,9 @@ services:
       - HEADSCALE_OIDC_CLIENT_SECRET=${HEADSCALE_OIDC_CLIENT_SECRET}
     labels:
       - "traefik.enable=true"
-      - "traefik.docker.network=nexus"
+      - "traefik.docker.network=nexus_auth"
       - "traefik.http.services.headscale.loadbalancer.server.port=8080"
-      # HTTP router (for Cloudflare Tunnel or local HTTP reverse proxy)
-      - "traefik.http.routers.headscale-http.rule=Host(`headscale.${NEXUS_DOMAIN}`)"
-      - "traefik.http.routers.headscale-http.entrypoints=http"
-      - "traefik.http.routers.headscale-http.middlewares=cloudflare-proto@file,security-headers@file"
-      - "traefik.http.routers.headscale-http.service=headscale"
-      # HTTPS router (direct TLS access - bootstrap without tailscale-chain)
+      # HTTPS router (direct TLS access - bootstrap without internal-chain)
       - "traefik.http.routers.headscale.rule=Host(`headscale.${NEXUS_DOMAIN}`)"
       - "traefik.http.routers.headscale.entrypoints=https"
       - "traefik.http.routers.headscale.middlewares=security-headers@file"
@@ -44,7 +39,7 @@ services:
       - "traefik.http.routers.headscale.service=headscale"
 
   headplane:
-    image: ghcr.io/tale/headplane:latest
+    image: ghcr.io/tale/headplane:latest@sha256:b053a0a6699d0a67be3f0d9bae8e7dbe35ed67ae8448412adcbad7ea49866faa
     container_name: headplane
     restart: unless-stopped
     deploy:
@@ -54,7 +49,7 @@ services:
         reservations:
           memory: 128M
     networks:
-      - nexus
+      - nexus_auth
     volumes:
       - ${NEXUS_ROOT_DIRECTORY}/services/headscale/headplane.yaml:/etc/headplane/config.yaml:ro
       - ${NEXUS_DATA_DIRECTORY}/Config/headscale/headplane:/var/lib/headplane
@@ -69,7 +64,7 @@ services:
       - HEADPLANE_OIDC__SCOPE=openid profile email
     labels:
       - "traefik.enable=true"
-      - "traefik.docker.network=nexus"
+      - "traefik.docker.network=nexus_auth"
       - "traefik.http.services.headplane.loadbalancer.server.port=3000"
       - "traefik.http.routers.headplane.rule=Host(`headplane.${NEXUS_DOMAIN}`)"
       - "traefik.http.routers.headplane.entrypoints=https"
@@ -77,5 +72,6 @@ services:
       - "traefik.http.routers.headplane.tls=true"
       - "traefik.http.routers.headplane.tls.certresolver=certchallenge"
 networks:
-  nexus:
-    external: true
+  nexus_auth:
+    name: nexus_auth
+    driver: bridge

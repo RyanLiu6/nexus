@@ -11,7 +11,7 @@ It replaces the commercial Tailnet and coordinates encrypted WireGuard connectio
 - **Port 3478/UDP**: STUN endpoint for NAT traversal and DERP relaying.
 - **Web UI (Headplane)**: Serves a Tailscale admin console clone via Traefik (`https://headplane.<domain>`).
 - **ACL Policy**: Loaded from `tailscale/acl.hujson`, generated from user groups configured in `config/secrets.yml`.
-- **Identity & Authentication**: The host's `tailscaled` daemon connects to Headscale as the coordination server. Downstream, `authentik` queries `tailscaled`'s LocalAPI socket (`/var/run/tailscale/tailscaled.sock`) to authenticate requests.
+- **Identity & Authentication**: The host's `tailscaled` daemon connects to Headscale as the coordination server. Pocket ID provides OIDC authentication for Headscale and Headplane.
 
 ## Deployment
 
@@ -32,7 +32,8 @@ Nexus bundles **[Headplane](https://github.com/tale/headplane)**, an open-source
 ### Accessing the Web UI
 
 - **URL**: `https://headplane.<your-domain>`
-- **Security**: The UI router is protected by Traefik's `tailscale-chain` ForwardAuth middleware, ensuring only authenticated VPN users with admin privileges can load the page.
+- **Security**: The UI router is protected by Traefik's `internal-chain` middleware, ensuring only authenticated VPN users with admin privileges can load the page.
+- **Container user**: Headplane runs as root inside the container (accepted risk; required to write its bind-mounted data directory). Revisit if the image supports a non-root user with matching volume ownership.
 
 ### First-Time Login / API Key Generation
 
@@ -77,7 +78,7 @@ Since OIDC is configured, simply run:
 ```bash
 tailscale up --login-server https://headscale.<your-domain>
 ```
-Follow the web link provided to authenticate via Authentik.
+Follow the web link provided to authenticate via Pocket ID.
 
 **Option B: Pre-authenticated Key (For unattended servers)**
 
@@ -99,9 +100,9 @@ docker exec headscale headscale nodes list
 
 ## OIDC Authentication & User Access Control
 
-We had to explicitly set up OpenID Connect (OIDC) using Authentik to handle authentication for our Tailscale clients. Since Headscale replaces the commercial Tailscale backend, we needed a way to securely authenticate users before they are allowed to join the private network.
+We set up OpenID Connect (OIDC) using Pocket ID to handle authentication for our Tailscale clients. Since Headscale replaces the commercial Tailscale backend, we needed a way to securely authenticate users before they are allowed to join the private network.
 
-By setting up OIDC, users authenticate directly via Authentik in the browser (OIDC providers for both Headscale and Headplane are configured within Authentik). Furthermore, Headscale is configured with an explicit `allowed_users` list derived directly from our `vault.yml` (`tailscale_users`). This acts as an automated bouncer: if someone successfully authenticates via Authentik but is not explicitly listed as an admin or member in our PyInfra configuration, Headscale immediately denies them network access.
+By setting up OIDC, users authenticate directly via Pocket ID in the browser (OIDC providers for both Headscale and Headplane are configured within Pocket ID). Furthermore, Headscale is configured with an explicit `allowed_users` list derived directly from our `vault.yml` (`tailscale_users`). This acts as an automated bouncer: if someone successfully authenticates via Pocket ID but is not explicitly listed as an admin or member in our PyInfra configuration, Headscale immediately denies them network access.
 
 For detailed setup instructions, please see the [OIDC Authentication Guide](OIDC.md).
 

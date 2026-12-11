@@ -1,6 +1,6 @@
 services:
   uptime-kuma:
-    image: louislam/uptime-kuma:2
+    image: louislam/uptime-kuma:2@sha256:8e4b6bef96417ec98a35dc103c99cc64fc229a01e584e56d95d9004d2003c02a
     container_name: uptime-kuma
     restart: unless-stopped
     deploy:
@@ -10,14 +10,21 @@ services:
         reservations:
           memory: 64M
     networks:
-      - nexus
+      nexus: {}
+      nexus_socket: {}
+      nexus_auth: {}
+      nexus_backrest: {}
+      nexus_teslamate: {}
+      nexus_transmission:
+        # Stable address for Transmission's RPC whitelist.
+        ipv4_address: 192.168.158.9
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       TZ: ${TZ:-America/Vancouver}
     volumes:
-      - ${NEXUS_DATA_DIRECTORY}/Config/uptime-kuma:/app/data
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Named volume: SQLite over Docker Desktop's virtiofs bind mounts corrupts.
+      - uptime-kuma-data:/app/data
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=nexus"
@@ -28,6 +35,25 @@ services:
       - "traefik.http.routers.uptime-kuma.tls=true"
       - "traefik.http.routers.uptime-kuma.tls.certresolver=certchallenge"
 
+volumes:
+  uptime-kuma-data:
+    name: nexus-uptime-kuma-data
+
 networks:
   nexus:
     external: true
+  nexus_socket:
+    name: nexus_socket
+    driver: bridge
+  nexus_auth:
+    name: nexus_auth
+    driver: bridge
+  nexus_backrest:
+    name: nexus_backrest
+    driver: bridge
+  nexus_teslamate:
+    name: nexus_teslamate
+    driver: bridge
+  nexus_transmission:
+    name: nexus_transmission
+    driver: bridge

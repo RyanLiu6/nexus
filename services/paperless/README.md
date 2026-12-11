@@ -1,5 +1,7 @@
 # Paperless-ngx
 
+> Optional: not deployed by the `home` preset. When selected, Backrest includes `/user_data/paperless` and the ProtonDrive sync job installs conditionally.
+
 Paperless-ngx is a document management system for scanning, indexing, and archiving physical documents. It provides OCR, full-text search, and automatic tagging to make your document archive searchable and organized.
 
 ## Features
@@ -57,7 +59,7 @@ nexus deploy home
 ### Access
 
 - **URL:** `https://docs.${NEXUS_DOMAIN}`
-- **Auth:** OIDC via Authentik (OIDC providers are configured within the Authentik UI) + Tailscale
+- **Auth:** OIDC via Pocket ID (providers are configured within the Pocket ID UI) + Tailscale
 
 ## Data Storage
 

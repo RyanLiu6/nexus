@@ -1,6 +1,6 @@
 services:
   transmission:
-    image: lscr.io/linuxserver/transmission:4.1.4
+    image: lscr.io/linuxserver/transmission:4.1.4@sha256:dcb8d17da64dbcdcb3662a3dbaa491d864d0f3eb6f8c0701244a25a61abf0da9
     container_name: transmission
     restart: unless-stopped
     network_mode: "service:gluetun"
@@ -23,6 +23,10 @@ services:
       - TZ=${TZ}
       - DOCKER_MODS=linuxserver/mods:transmission-floodui
       - NEXUS_ROOT_DIRECTORY=${NEXUS_ROOT_DIRECTORY}
+      # RPC whitelist: Traefik + Uptime Kuma IPs on nexus_transmission
+      - WHITELIST=127.0.0.1,192.168.158.8,192.168.158.9
+      - HOST_WHITELIST=transmission.${NEXUS_DOMAIN},localhost,127.0.0.1
+      # No RPC password; whitelist is the only control (accepted risk).
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9091/transmission/web/"]
       interval: 30s

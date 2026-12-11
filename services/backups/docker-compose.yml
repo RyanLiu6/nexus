@@ -1,6 +1,6 @@
 services:
   backrest:
-    image: ghcr.io/garethgeorge/backrest:latest
+    image: ghcr.io/garethgeorge/backrest:latest@sha256:b852979754281026230cc69fb11428e6d57c9a97784ab4a444ffc7934c53a215
     container_name: backrest
     restart: unless-stopped
     deploy:
@@ -10,7 +10,7 @@ services:
         reservations:
           memory: 256M
     networks:
-      - nexus
+      - nexus_backrest
     environment:
       - TZ=${TZ}
       - BACKREST_DATA=/data
@@ -43,7 +43,7 @@ services:
       - ${NEXUS_NAS_DIRECTORY:-${NEXUS_DATA_DIRECTORY}}/Backups:/repos
     labels:
       - "traefik.enable=true"
-      - "traefik.docker.network=nexus"
+      - "traefik.docker.network=nexus_backrest"
       - "traefik.http.routers.backrest.rule=Host(`backups.${NEXUS_DOMAIN}`)"
       - "traefik.http.routers.backrest.entrypoints=https"
       - "traefik.http.routers.backrest.middlewares=tinyauth-chain@file"
@@ -52,5 +52,6 @@ services:
       - "traefik.http.services.backrest.loadbalancer.server.port=9898"
 
 networks:
-  nexus:
-    external: true
+  nexus_backrest:
+    name: nexus_backrest
+    driver: bridge

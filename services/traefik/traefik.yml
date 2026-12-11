@@ -6,7 +6,13 @@ log:
 
 api:
   dashboard: true
-  insecure: true  # Set to false in production, enables dashboard on :8080
+  insecure: false
+
+accessLog:
+  format: json
+  fields:
+    headers:
+      defaultMode: drop
 
 ping:
   entryPoint: "traefik"
@@ -81,7 +87,7 @@ entryPoints:
 
 providers:
   docker:
-    endpoint: "unix:///var/run/docker.sock"
+    endpoint: "tcp://socket-proxy:2375"
     exposedByDefault: false
     network: nexus
   file:

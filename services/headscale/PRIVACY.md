@@ -7,7 +7,7 @@ This Privacy Policy applies strictly to this private, self-hosted Nexus homelab 
 ## 1. Information Collection and Storage
 **We do not store, track, or harvest any personal data.**
 
-We only use Google's OpenID Connect (OIDC) to securely authenticate you into our private network. Your basic profile information (Email Address) is simply passed to our routing software to verify you are an authorized household member.
+We use Pocket ID's OpenID Connect (OIDC) to securely authenticate you into our private network. Your basic profile information (email address) is passed to our routing software only to verify you are an authorized household member.
 
 ## 2. Headscale Integration
 This private network is powered by **[Headscale](https://headscale.net/)**, an open-source, self-hosted implementation of the Tailscale control server. Headscale natively handles the OIDC authentication handshake directly on our own hardware.

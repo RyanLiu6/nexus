@@ -1,0 +1,19 @@
+http:
+  routers:
+    # Catch-all fallback: any host without an explicit HTTP router (for example
+    # Headscale, which only has an HTTPS router) is redirected to HTTPS instead
+    # of returning 404 on port 80. Rule-specific routers win on priority.
+    http-catchall:
+      rule: "PathPrefix(`/`)"
+      entryPoints:
+        - "http"
+      middlewares:
+        - "redirect-to-https@file"
+      service: "noop"
+      priority: 1
+
+  services:
+    noop:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:1"

@@ -2,6 +2,7 @@ import io
 import json
 import os
 import platform
+import shlex
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,9 @@ from pyinfra.operations import files, server
 from nexus.config import PRIVATE_ROOT_PATH, PRIVATE_SERVICES_PATH, merge_glance_config
 from nexus.services import discover_services
 
+# Generated config contains secrets; never create group/world-readable files.
+os.umask(0o077)
+
 # =============================================================================
 # Load Secrets
 # =============================================================================
@@ -20,26 +24,32 @@ SECRETS_PATH = Path("config/secrets.enc.yml")
 
 
 def load_secrets():
-    """Load secrets, decrypting with SOPS if needed."""
+    """Load and decrypt secrets. Never falls back to plaintext."""
     if not SECRETS_PATH.exists():
-        logger.error(f"Secrets file not found at {SECRETS_PATH}")
-        return {}
+        raise RuntimeError(
+            f"Secrets file not found at {SECRETS_PATH}. "
+            "Create config/secrets.enc.yml with SOPS before deploying."
+        )
 
     import subprocess
 
     try:
-        # Try to decrypt with SOPS first
         result = subprocess.run(
             ["sops", "-d", str(SECRETS_PATH)],
             capture_output=True,
             text=True,
             check=True,
         )
-        return yaml.safe_load(result.stdout)
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        # Fall back to reading as plain text if SOPS fails or is not installed
-        with open(SECRETS_PATH) as f:
-            return yaml.safe_load(f)
+    except FileNotFoundError as err:
+        raise RuntimeError(
+            "sops is required to decrypt config/secrets.enc.yml but was not found"
+        ) from err
+    except subprocess.CalledProcessError as err:
+        raise RuntimeError(
+            f"Failed to decrypt {SECRETS_PATH}: {err.stderr.strip()}"
+        ) from err
+
+    return yaml.safe_load(result.stdout) or {}
 
 
 secrets = load_secrets()
@@ -206,7 +216,7 @@ if "headscale" in services:
     tailscale_users = secrets.get("tailscale_users", {})
 
     # 1. Build groups
-    groups = {"group:admins": []}
+    groups: dict[str, list[str]] = {"group:admins": []}
     for group_name, emails in tailscale_users.items():
         if emails:  # Ensure we don't add empty groups
             groups[f"group:{group_name}"] = emails
@@ -298,21 +308,34 @@ for tf_env, secret_key in tf_vars_mapping.items():
     if os.environ.get(tf_env):
         secrets[secret_key] = os.environ[tf_env]
 
+dns_token = secrets.get("cloudflare_dns_api_token")
+if ("traefik" in services or "ddns" in services) and (
+    not dns_token or dns_token == "CHANGE_ME"
+):
+    raise ValueError(
+        "cloudflare_dns_api_token is required for Traefik ACME and DDNS. "
+        "Create a zone-scoped token with Zone:Read + DNS:Edit and add it to "
+        "config/secrets.enc.yml."
+    )
+
 env_lines = []
 for key, value in secrets.items():
     if isinstance(value, (str, int, float, bool)):
         env_key = key.upper()
-        env_lines.append(f"{env_key}={value}")
+        env_lines.append(f"{env_key}={shlex.quote(str(value))}")
 
 # Add explicitly derived paths for compatibility with compose files
 userdata_dir = secrets.get("nexus_userdata_directory") or f"{NEXUS_DATA}/Config"
-env_lines.append(f"FOUNDRYVTT_DATA_DIRECTORY={userdata_dir}/foundryvtt")
-env_lines.append(f"PAPERLESS_DOCUMENTS_DIRECTORY={userdata_dir}/paperless")
-env_lines.append(f"BOOKORBIT_BOOKS_DIRECTORY={userdata_dir}/bookorbit")
-env_lines.append(f"SURE_DATA_DIRECTORY={userdata_dir}/sure")
-
-# Map Cloudflare API token for Traefik
-env_lines.append(f"CLOUDFLARE_DNS_API_TOKEN={secrets.get('cloudflare_api_token', '')}")
+env_lines.append(
+    f"FOUNDRYVTT_DATA_DIRECTORY={shlex.quote(f'{userdata_dir}/foundryvtt')}"
+)
+env_lines.append(
+    f"PAPERLESS_DOCUMENTS_DIRECTORY={shlex.quote(f'{userdata_dir}/paperless')}"
+)
+env_lines.append(
+    f"BOOKORBIT_BOOKS_DIRECTORY={shlex.quote(f'{userdata_dir}/bookorbit')}"
+)
+env_lines.append(f"SURE_DATA_DIRECTORY={shlex.quote(f'{userdata_dir}/sure')}")
 
 # Compute DDNS domains dynamically from public service manifests + headscale
 domain = secrets.get("nexus_domain", "")
@@ -331,9 +354,9 @@ if domain and "ddns" in services:
         )
         env_lines.append(f"DDNS_DOMAINS={ddns_domains}")
 
-env_lines.append(f"NEXUS_ROOT_DIRECTORY={NEXUS_ROOT}")
-env_lines.append(f"NEXUS_DATA_DIRECTORY={NEXUS_DATA}")
-env_lines.append(f"NEXUS_NAS_DIRECTORY={NEXUS_NAS}")
+env_lines.append(f"NEXUS_ROOT_DIRECTORY={shlex.quote(NEXUS_ROOT)}")
+env_lines.append(f"NEXUS_DATA_DIRECTORY={shlex.quote(NEXUS_DATA)}")
+env_lines.append(f"NEXUS_NAS_DIRECTORY={shlex.quote(NEXUS_NAS)}")
 
 files.put(
     name="Generate .env file",
@@ -366,28 +389,54 @@ if ("beszel" in services or "uptime-kuma" in services) and secrets.get(
 protondrive_sync_directory = secrets.get("protondrive_sync_directory", "").rstrip("/")
 NEXUS_USERDATA = secrets.get("nexus_userdata_directory", "").rstrip("/")
 
-if "backups" in services and protondrive_sync_directory:
+if protondrive_sync_directory:
     is_darwin = platform.system() == "Darwin"
     home = str(Path.home())
 
-    sync_jobs: list[dict[str, Any]] = [
-        {
-            "id": "com.nexus.protondrive-sync",
-            "hour": 3,
-            "minute": 30,
-            "args": [
-                "/bin/bash",
-                f"{NEXUS_ROOT}/scripts/sync-to-protondrive.sh",
-                f"{NEXUS_NAS}/Backups",
-                f"{protondrive_sync_directory}/Containers",
-            ],
-            "cron_name": "nexus-protondrive-sync",
-            "cron_command": (
-                f"{NEXUS_ROOT}/scripts/sync-to-protondrive.sh "
-                f"{NEXUS_NAS}/Backups {protondrive_sync_directory}/Containers"
-            ),
-        }
-    ]
+    sync_jobs: list[dict[str, Any]] = []
+    if "backups" in services and secrets.get("protondrive_sync_restic", False):
+        sync_jobs.append(
+            {
+                "id": "com.nexus.protondrive-sync",
+                "hour": 3,
+                "minute": 30,
+                "args": [
+                    "/bin/bash",
+                    f"{NEXUS_ROOT}/scripts/sync-to-protondrive.sh",
+                    f"{NEXUS_NAS}/Backups",
+                    f"{protondrive_sync_directory}/Containers",
+                ],
+                "cron_name": "nexus-protondrive-sync",
+                "cron_command": (
+                    f"{NEXUS_ROOT}/scripts/sync-to-protondrive.sh "
+                    f"{NEXUS_NAS}/Backups {protondrive_sync_directory}/Containers"
+                ),
+            }
+        )
+
+    if NEXUS_USERDATA and "bookorbit" in services:
+        sync_jobs.append(
+            {
+                "id": "com.nexus.protondrive-bookorbit-sync",
+                "hour": 5,
+                "minute": 0,
+                "args": [
+                    "/bin/bash",
+                    f"{NEXUS_ROOT}/scripts/sync-to-protondrive.sh",
+                    f"{NEXUS_USERDATA}/bookorbit",
+                    f"{protondrive_sync_directory}/bookorbit",
+                    "bookorbit",
+                    "bookorbit-db",
+                ],
+                "cron_name": "nexus-protondrive-bookorbit-sync",
+                "cron_command": (
+                    f"{NEXUS_ROOT}/scripts/sync-to-protondrive.sh "
+                    f"{NEXUS_USERDATA}/bookorbit "
+                    f"{protondrive_sync_directory}/bookorbit "
+                    f"bookorbit bookorbit-db"
+                ),
+            }
+        )
 
     if NEXUS_USERDATA and "paperless" in services:
         sync_jobs.append(
@@ -410,29 +459,6 @@ if "backups" in services and protondrive_sync_directory:
                     f"{NEXUS_USERDATA}/paperless "
                     f"{protondrive_sync_directory}/paperless "
                     f"paperless-web paperless-redis paperless-db"
-                ),
-            }
-        )
-    if NEXUS_USERDATA and "bookorbit" in services:
-        sync_jobs.append(
-            {
-                "id": "com.nexus.protondrive-bookorbit-sync",
-                "hour": 5,
-                "minute": 0,
-                "args": [
-                    "/bin/bash",
-                    f"{NEXUS_ROOT}/scripts/sync-to-protondrive.sh",
-                    f"{NEXUS_USERDATA}/bookorbit",
-                    f"{protondrive_sync_directory}/bookorbit",
-                    "bookorbit",
-                    "bookorbit-db",
-                ],
-                "cron_name": "nexus-protondrive-bookorbit-sync",
-                "cron_command": (
-                    f"{NEXUS_ROOT}/scripts/sync-to-protondrive.sh "
-                    f"{NEXUS_USERDATA}/bookorbit "
-                    f"{protondrive_sync_directory}/bookorbit "
-                    f"bookorbit bookorbit-db"
                 ),
             }
         )
@@ -485,6 +511,22 @@ if "backups" in services and protondrive_sync_directory:
                 commands=[
                     f"launchctl bootout gui/$(id -u) {plist_path} 2>/dev/null || true",
                     f"launchctl bootstrap gui/$(id -u) {plist_path}",
+                ],
+            )
+
+        known_job_ids = {
+            "com.nexus.protondrive-sync",
+            "com.nexus.protondrive-paperless-sync",
+            "com.nexus.protondrive-bookorbit-sync",
+        }
+        active_job_ids = {job["id"] for job in sync_jobs}
+        for stale_id in sorted(known_job_ids - active_job_ids):
+            stale_path = f"{home}/Library/LaunchAgents/{stale_id}.plist"
+            server.shell(
+                name=f"Remove stale LaunchAgent: {stale_id}",
+                commands=[
+                    f"launchctl bootout gui/$(id -u) {stale_path} 2>/dev/null || true",
+                    f"rm -f {stale_path}",
                 ],
             )
     else:

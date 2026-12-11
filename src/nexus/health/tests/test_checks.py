@@ -7,6 +7,7 @@ from nexus.health.checks import (
     check_all_services,
     check_disk_space,
     check_docker_containers,
+    check_secret_permissions,
     check_service_health,
     check_ssl_certificates,
 )
@@ -208,3 +209,28 @@ class TestCheckSslCertificates:
 
         assert "traefik" in result
         assert result["traefik"] is False
+
+
+class TestCheckSecretPermissions:
+    def test_private_file_is_secure(self, tmp_path):
+        secret = tmp_path / "secret"
+        secret.write_text("x")
+        secret.chmod(0o600)
+
+        result = check_secret_permissions([secret])
+
+        assert result[str(secret)] is True
+
+    def test_group_readable_file_is_insecure(self, tmp_path):
+        secret = tmp_path / "secret"
+        secret.write_text("x")
+        secret.chmod(0o644)
+
+        result = check_secret_permissions([secret])
+
+        assert result[str(secret)] is False
+
+    def test_missing_file_is_skipped(self, tmp_path):
+        result = check_secret_permissions([tmp_path / "missing"])
+
+        assert result == {}

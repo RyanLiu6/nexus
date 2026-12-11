@@ -9,12 +9,13 @@ Docker Image is from Traefik, found [here](https://hub.docker.com/r/traefik/trae
 - **Entrypoints:**
   - `http` (:80) — Permanently redirects (301) all traffic to `https` (:443)
   - `https` (:443) — TLS termination with Let's Encrypt certificates
-  - `traefik` (:8080) — Internal dashboard and ping endpoint
+  - `traefik` (:8080) — Internal dashboard and ping endpoint; never published to the host. The dashboard is routed over HTTPS with Tinyauth.
 - **Providers:**
-  - **Docker Provider:** Automatically discovers containers attached to the `nexus` network with `traefik.enable=true` labels
+  - **Docker Provider:** Connects through the read-only `socket-proxy` (`tcp://socket-proxy:2375`) and discovers containers with `traefik.enable=true` labels on the network named by `traefik.docker.network`. The proxy also listens on host loopback (`127.0.0.1:2375`) for `beszel-agent`, which uses host networking.
   - **File Provider:** Loads dynamic router/service definitions from `/rules` (`services/traefik/rules/`), including middlewares, TLS configuration, and external VMs like Home Assistant (`services/traefik/rules/homeassistant.yml`)
+- **Networks:** Traefik joins `nexus`, `nexus_auth`, `nexus_backrest`, `nexus_teslamate`, `nexus_glance`, `nexus_socket`, and `nexus_transmission`; each app stays on its isolated bridge.
 - **Certificates:** Automated wildcard/subdomain DNS-01 challenges via Cloudflare (`certchallenge` resolver)
-- **Authentication & Security:** Standard requests route through `tailscale-chain@file` (combines IP allowlists, `authentik` ForwardAuth middleware, and security headers)
+- **Authentication & Security:** Tailscale-only requests route through `internal-chain@file` (IP allowlist + security headers); forward-auth apps use `tinyauth-chain@file`.
 
 ## Setup
 
@@ -87,7 +88,7 @@ N/A — Traefik configuration is version controlled. Let's Encrypt certificates 
      - "traefik.docker.network=nexus"
      - "traefik.http.routers.myapp.rule=Host(`myapp.${NEXUS_DOMAIN}`)"
      - "traefik.http.routers.myapp.entrypoints=https"
-     - "traefik.http.routers.myapp.middlewares=tailscale-chain@file"
+     - "traefik.http.routers.myapp.middlewares=tinyauth-chain@file"
      - "traefik.http.routers.myapp.tls=true"
      - "traefik.http.routers.myapp.tls.certresolver=certchallenge"
      - "traefik.http.services.myapp.loadbalancer.server.port=8080"
@@ -113,13 +114,13 @@ N/A — Traefik configuration is version controlled. Let's Encrypt certificates 
 
 #### Solutions
 
-1. **Check authentik logs:**
+1. **Check Tinyauth logs:**
    ```bash
-   docker logs authentik
+   docker logs tinyauth
    ```
 
 2. **Verify middleware configuration:**
-   - Services should reference `tailscale-chain@file`
+   - Services should reference `internal-chain@file` or `tinyauth-chain@file`
 
 3. **Check Access Rules:**
    - Review `tailscale/access-rules.yml`

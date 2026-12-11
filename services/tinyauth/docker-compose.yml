@@ -1,6 +1,6 @@
 services:
   tinyauth:
-    image: ghcr.io/tinyauthapp/tinyauth:v5
+    image: ghcr.io/tinyauthapp/tinyauth:v5@sha256:220aa235c76393a73fece831d7ba967b8698d3907fd8e3c4c952f699c7b142a5
     container_name: tinyauth
     restart: unless-stopped
     deploy:
@@ -10,12 +10,53 @@ services:
         reservations:
           memory: 32M
     networks:
-      - nexus
+      - nexus_auth
     volumes:
       - ${NEXUS_DATA_DIRECTORY}/Config/tinyauth:/data
     environment:
       TINYAUTH_APPURL: https://forward.${NEXUS_DOMAIN}
-      TINYAUTH_AUTH_TRUSTEDPROXIES: "172.16.0.0/12"
+      TINYAUTH_AUTH_TRUSTEDPROXIES: "192.168.156.8"
+      # Deny unmatched hosts and apps without ACLs. Tinyauth evaluates the
+      # per-app OAuth whitelist before the group check; an empty whitelist
+      # under the deny policy rejects every OAuth user. The whitelist below is
+      # therefore a pass-through and OAUTH_GROUPS is the authorization gate.
+      # OIDC/own-auth apps (Pocket ID, Headscale, Headplane, BookOrbit,
+      # HA, Jellyfin) are not gated by this file.
+      TINYAUTH_AUTH_ACLS_POLICY: "deny"
+      # Login-level pass-through. Tinyauth checks this before creating a
+      # session; an empty list under the deny policy rejects every OAuth user
+      # at the callback. App access is still gated by OAUTH_GROUPS below.
+      TINYAUTH_OAUTH_WHITELIST: "/.+/"
+      TINYAUTH_APPS_BACKUPS_CONFIG_DOMAIN: "backups.${NEXUS_DOMAIN}"
+      TINYAUTH_APPS_BACKUPS_OAUTH_WHITELIST: "/.+/"
+      TINYAUTH_APPS_BACKUPS_OAUTH_GROUPS: "admins"
+      TINYAUTH_APPS_SURE_CONFIG_DOMAIN: "sure.${NEXUS_DOMAIN}"
+      TINYAUTH_APPS_SURE_OAUTH_WHITELIST: "/.+/"
+      TINYAUTH_APPS_SURE_OAUTH_GROUPS: "admins"
+      TINYAUTH_APPS_TESLAMATE_CONFIG_DOMAIN: "teslamate.${NEXUS_DOMAIN}"
+      TINYAUTH_APPS_TESLAMATE_OAUTH_WHITELIST: "/.+/"
+      TINYAUTH_APPS_TESLAMATE_OAUTH_GROUPS: "admins"
+      TINYAUTH_APPS_TRANSMISSION_CONFIG_DOMAIN: "transmission.${NEXUS_DOMAIN}"
+      TINYAUTH_APPS_TRANSMISSION_OAUTH_WHITELIST: "/.+/"
+      TINYAUTH_APPS_TRANSMISSION_OAUTH_GROUPS: "admins"
+      TINYAUTH_APPS_TRAEFIK_CONFIG_DOMAIN: "traefik.${NEXUS_DOMAIN}"
+      TINYAUTH_APPS_TRAEFIK_OAUTH_WHITELIST: "/.+/"
+      TINYAUTH_APPS_TRAEFIK_OAUTH_GROUPS: "admins"
+      TINYAUTH_APPS_UPTIME_CONFIG_DOMAIN: "uptime.${NEXUS_DOMAIN}"
+      TINYAUTH_APPS_UPTIME_OAUTH_WHITELIST: "/.+/"
+      TINYAUTH_APPS_UPTIME_OAUTH_GROUPS: "admins"
+      TINYAUTH_APPS_HOME_CONFIG_DOMAIN: "home.${NEXUS_DOMAIN}"
+      TINYAUTH_APPS_HOME_OAUTH_WHITELIST: "/.+/"
+      TINYAUTH_APPS_HOME_OAUTH_GROUPS: "admins"
+      TINYAUTH_APPS_AMANE_CONFIG_DOMAIN: "amane.${NEXUS_DOMAIN}"
+      TINYAUTH_APPS_AMANE_OAUTH_WHITELIST: "/.+/"
+      TINYAUTH_APPS_AMANE_OAUTH_GROUPS: "admins"
+      TINYAUTH_APPS_VIRTUE_CONFIG_DOMAIN: "virtue.${NEXUS_DOMAIN}"
+      TINYAUTH_APPS_VIRTUE_OAUTH_WHITELIST: "/.+/"
+      TINYAUTH_APPS_VIRTUE_OAUTH_GROUPS: "admins,members"
+      TINYAUTH_APPS_SCRYPTED_CONFIG_DOMAIN: "scrypted.${NEXUS_DOMAIN}"
+      TINYAUTH_APPS_SCRYPTED_OAUTH_WHITELIST: "/.+/"
+      TINYAUTH_APPS_SCRYPTED_OAUTH_GROUPS: "admins"
       TINYAUTH_OAUTH_PROVIDERS_POCKETID_CLIENTID: ${TINYAUTH_OIDC_CLIENT_ID:-}
       TINYAUTH_OAUTH_PROVIDERS_POCKETID_CLIENTSECRET: ${TINYAUTH_OIDC_CLIENT_SECRET:-}
       TINYAUTH_OAUTH_PROVIDERS_POCKETID_AUTHURL: https://oidc.${NEXUS_DOMAIN}/authorize
@@ -28,7 +69,7 @@ services:
       TZ: ${TZ:-America/Vancouver}
     labels:
       - "traefik.enable=true"
-      - "traefik.docker.network=nexus"
+      - "traefik.docker.network=nexus_auth"
       - "traefik.http.services.tinyauth.loadbalancer.server.port=3000"
       - "traefik.http.routers.tinyauth.rule=Host(`forward.${NEXUS_DOMAIN}`)"
       - "traefik.http.routers.tinyauth.entrypoints=https"
@@ -37,5 +78,6 @@ services:
       - "traefik.http.routers.tinyauth.tls.certresolver=certchallenge"
 
 networks:
-  nexus:
-    external: true
+  nexus_auth:
+    name: nexus_auth
+    driver: bridge

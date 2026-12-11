@@ -4,8 +4,10 @@
 # Provisions R2 buckets and API tokens for S3-compatible access.
 # Credentials are output for injection into PyInfra/service configuration.
 
-# Get available permission groups
-data "cloudflare_api_token_permission_groups_list" "all" {}
+# Get available permission groups (account-scoped; requires "Account API Tokens Read")
+data "cloudflare_account_api_token_permission_groups_list" "all" {
+  account_id = var.cloudflare_account_id
+}
 
 # =============================================================================
 # Foundry VTT R2 Storage
@@ -21,13 +23,14 @@ resource "cloudflare_r2_bucket" "foundry" {
   location   = "WNAM"  # Western North America
 }
 
-resource "cloudflare_api_token" "foundry_r2_access" {
-  name = "foundry-r2-access"
+resource "cloudflare_account_token" "foundry_r2_access" {
+  account_id = var.cloudflare_account_id
+  name       = "foundry-r2-access"
 
   policies = [{
     permission_groups = [
-      { id = one([for p in data.cloudflare_api_token_permission_groups_list.all.result : p.id if p.name == "Workers R2 Storage Bucket Item Read"]) },
-      { id = one([for p in data.cloudflare_api_token_permission_groups_list.all.result : p.id if p.name == "Workers R2 Storage Bucket Item Write"]) },
+      { id = one([for p in data.cloudflare_account_api_token_permission_groups_list.all.result : p.id if p.name == "Workers R2 Storage Bucket Item Read"]) },
+      { id = one([for p in data.cloudflare_account_api_token_permission_groups_list.all.result : p.id if p.name == "Workers R2 Storage Bucket Item Write"]) },
     ]
     resources = jsonencode({
       "com.cloudflare.edge.r2.bucket.${var.cloudflare_account_id}_default_${cloudflare_r2_bucket.foundry.name}" = "*"
@@ -44,13 +47,13 @@ output "foundry_r2_endpoint" {
 
 output "foundry_r2_access_key" {
   description = "R2 access key ID (API token ID)"
-  value       = cloudflare_api_token.foundry_r2_access.id
+  value       = cloudflare_account_token.foundry_r2_access.id
   sensitive   = true
 }
 
 output "foundry_r2_secret_key" {
   description = "R2 secret access key (SHA-256 hash of API token value)"
-  value       = sha256(cloudflare_api_token.foundry_r2_access.value)
+  value       = sha256(cloudflare_account_token.foundry_r2_access.value)
   sensitive   = true
 }
 
@@ -73,13 +76,14 @@ resource "cloudflare_r2_bucket" "backups" {
   location   = "WNAM"  # Western North America
 }
 
-resource "cloudflare_api_token" "backups_r2_access" {
-  name = "backups-r2-access"
+resource "cloudflare_account_token" "backups_r2_access" {
+  account_id = var.cloudflare_account_id
+  name       = "backups-r2-access"
 
   policies = [{
     permission_groups = [
-      { id = one([for p in data.cloudflare_api_token_permission_groups_list.all.result : p.id if p.name == "Workers R2 Storage Bucket Item Read"]) },
-      { id = one([for p in data.cloudflare_api_token_permission_groups_list.all.result : p.id if p.name == "Workers R2 Storage Bucket Item Write"]) },
+      { id = one([for p in data.cloudflare_account_api_token_permission_groups_list.all.result : p.id if p.name == "Workers R2 Storage Bucket Item Read"]) },
+      { id = one([for p in data.cloudflare_account_api_token_permission_groups_list.all.result : p.id if p.name == "Workers R2 Storage Bucket Item Write"]) },
     ]
     resources = jsonencode({
       "com.cloudflare.edge.r2.bucket.${var.cloudflare_account_id}_default_${cloudflare_r2_bucket.backups.name}" = "*"
@@ -96,13 +100,13 @@ output "backups_r2_endpoint" {
 
 output "backups_r2_access_key" {
   description = "Backups R2 access key ID (API token ID)"
-  value       = cloudflare_api_token.backups_r2_access.id
+  value       = cloudflare_account_token.backups_r2_access.id
   sensitive   = true
 }
 
 output "backups_r2_secret_key" {
   description = "Backups R2 secret access key (SHA-256 hash of API token value)"
-  value       = sha256(cloudflare_api_token.backups_r2_access.value)
+  value       = sha256(cloudflare_account_token.backups_r2_access.value)
   sensitive   = true
 }
 

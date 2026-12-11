@@ -1,6 +1,6 @@
 services:
   beszel:
-    image: henrygd/beszel:latest
+    image: henrygd/beszel:latest@sha256:b0be90bd4aee2993fde763032a5098ce4386fba43cfe5031ec017b8d9e8c97a2
     container_name: beszel
     restart: unless-stopped
     deploy:
@@ -34,7 +34,7 @@ services:
       - "traefik.http.routers.beszel.tls.certresolver=certchallenge"
 
   beszel-agent:
-    image: henrygd/beszel-agent:latest
+    image: henrygd/beszel-agent:latest@sha256:343254226ae57a5cc6f8c23c755b1464730aba2abc7043116a2e222711ec6e1a
     container_name: beszel-agent
     restart: unless-stopped
     network_mode: host
@@ -47,11 +47,11 @@ services:
     environment:
       LISTEN: /beszel_socket/beszel.sock
       KEY: ${BESZEL_AGENT_KEY:-}
+      DOCKER_HOST: tcp://127.0.0.1:2375
       TZ: ${TZ:-America/Vancouver}
     volumes:
       - ${NEXUS_DATA_DIRECTORY}/Config/beszel/agent:/var/lib/beszel-agent
       - beszel-socket:/beszel_socket
-      - /var/run/docker.sock:/var/run/docker.sock:ro
     labels:
       - "traefik.enable=false"
 

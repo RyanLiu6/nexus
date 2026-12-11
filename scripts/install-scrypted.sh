@@ -14,7 +14,7 @@ TEMP_SCRIPT="$(mktemp "${HOME}/install-scrypted-XXXXXX.sh")"
 trap 'rm -f "${TEMP_SCRIPT}"' EXIT INT TERM
 
 echo "📥 Downloading Scrypted macOS installation script..."
-curl -fsSL https://raw.githubusercontent.com/koush/scrypted/main/install/local/install-scrypted-dependencies-mac.sh > "${TEMP_SCRIPT}"
+curl -fsSL https://raw.githubusercontent.com/koush/scrypted/f3ebb73185264c0055bb8173d36910f49bc82083/install/local/install-scrypted-dependencies-mac.sh > "${TEMP_SCRIPT}"
 
 echo "⚙️ Running installation script..."
 bash "${TEMP_SCRIPT}"

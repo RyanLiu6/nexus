@@ -12,6 +12,11 @@ repos:
       - id: check-merge-conflict
       - id: detect-private-key
 
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.14.11
     hooks:
@@ -29,3 +34,4 @@ repos:
           - types-Flask
         args: [--ignore-missing-imports]
         files: ^(src/|services/)
+        exclude: ^src/.*/tests/

@@ -6,7 +6,7 @@ Self-hosted Tesla telemetry logger and MQTT streamer (`teslamate/teslamate` + `p
 
 - **TeslaMate (`teslamate:4000`):** Connects to Tesla's Streaming API when driving (sleeping cleanly when parked) and publishes live vehicle topics (`teslamate/cars/1/*`) to Home Assistant's Mosquitto MQTT broker.
 - **PostgreSQL (`teslamate-db`):** Stores drive history, geofences, and encrypted tokens under `${NEXUS_DATA_DIRECTORY}/Config/teslamate/postgres`.
-- **Routing:** Exposed via Traefik at `https://teslamate.${NEXUS_DOMAIN}` with `internal-chain@file` (switch to `authentik-chain@file` once a Proxy Provider is added in Authentik).
+- **Routing:** Exposed via Traefik at `https://teslamate.${NEXUS_DOMAIN}` with `tinyauth-chain@file` (forward auth via Tinyauth).
 
 ## Configuration
 

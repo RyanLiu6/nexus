@@ -49,7 +49,7 @@ Sure consists of four services:
 ## Access
 
 - **URL:** `https://sure.${NEXUS_DOMAIN}`
-- **Auth:** Tailscale + authentik
+- **Auth:** Tailscale + Tinyauth
 
 ## Data Storage
 
