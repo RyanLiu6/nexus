@@ -187,6 +187,12 @@ docker logs traefik
 docker logs tinyauth
 ```
 
+### Power failure recovery
+
+- macOS `pmset autorestart` reboots the host automatically, but user LaunchAgents and OrbStack start only after console login. Enable automatic login if services must recover unattended.
+- `com.nexus.start-after-mounts` waits for `${NEXUS_NAS_DIRECTORY}` to mount and Docker to become ready, then runs `docker compose up -d` so containers that started before the NAS mount are reconciled.
+- ProtonDrive sync LaunchAgents wait up to 10 minutes for their source directory at login (override with `SOURCE_WAIT_SECONDS`).
+
 ---
 
 ## Optional: Discord Alerts

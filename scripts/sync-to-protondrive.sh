@@ -124,6 +124,24 @@ on_exit() {
 
 trap on_exit EXIT
 
+# At login the external backup volume may still be mounting (HFS journal replay
+# can take minutes after an unclean shutdown). Wait before taking locks so a
+# missing mount does not fail the RunAtLoad run or block the other sync job.
+SOURCE_WAIT_SECONDS="${SOURCE_WAIT_SECONDS:-600}"
+if [ ! -d "$SOURCE_DIR" ]; then
+    log "Waiting up to ${SOURCE_WAIT_SECONDS}s for source directory: $SOURCE_DIR"
+    waited=0
+    while [ ! -d "$SOURCE_DIR" ]; do
+        if [ "$waited" -ge "$SOURCE_WAIT_SECONDS" ]; then
+            FAILURE_REASON="source directory did not appear after ${SOURCE_WAIT_SECONDS}s: $SOURCE_DIR"
+            exit 1
+        fi
+        sleep 5
+        waited=$((waited + 5))
+    done
+    log "Source directory ready after ${waited}s"
+fi
+
 if ! try_acquire_lock "$LOCK_DIR"; then
     log "Another sync is already running; skipping"
     exit 0
@@ -142,11 +160,6 @@ while ! try_acquire_lock "$GLOBAL_LOCK_DIR"; do
     GLOBAL_WAIT=$((GLOBAL_WAIT + 30))
 done
 GLOBAL_LOCK_OWNED=1
-
-if [ ! -d "$SOURCE_DIR" ]; then
-    FAILURE_REASON="source directory does not exist: $SOURCE_DIR"
-    exit 1
-fi
 
 if ! mkdir -p "$DEST_DIR"; then
     FAILURE_REASON="could not create destination $DEST_DIR — is Proton Drive Bridge running and mounted?"
@@ -200,15 +213,20 @@ run_rsync() {
 
 # The FileProvider path stays writable when the app is stopped, but writes
 # stall and rsync eventually times out. Ensure Proton Drive is running.
-if ! pgrep -f '/Proton Drive.app/Contents/MacOS/Proton Drive' >/dev/null; then
+# Match by process name: login launches expose argv[0] as
+# "Contents/MacOS/Proton Drive" while open(1) may use the full bundle path.
+proton_drive_running() {
+    pgrep -x "Proton Drive" >/dev/null
+}
+if ! proton_drive_running; then
     log "Proton Drive app is not running; starting it"
     open -a "Proton Drive" 2>/dev/null || true
     for _ in $(seq 1 20); do
-        pgrep -f '/Proton Drive.app/Contents/MacOS/Proton Drive' >/dev/null && break
+        proton_drive_running && break
         sleep 1
     done
 fi
-if ! pgrep -f '/Proton Drive.app/Contents/MacOS/Proton Drive' >/dev/null; then
+if ! proton_drive_running; then
     FAILURE_REASON="Proton Drive app is not running; open it and retry"
     exit 1
 fi

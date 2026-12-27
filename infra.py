@@ -559,3 +559,54 @@ if protondrive_sync_directory or "uptime-kuma" in services:
                 minute=str(job["minute"]),
                 hour=str(job["hour"]),
             )
+
+# =============================================================================
+# macOS Boot Reconciliation
+# =============================================================================
+if is_darwin:
+    startup_id = "com.nexus.start-after-mounts"
+    startup_plist_path = f"{home}/Library/LaunchAgents/{startup_id}.plist"
+    startup_args = [
+        "/bin/bash",
+        f"{NEXUS_ROOT}/scripts/start-after-mounts.sh",
+        NEXUS_ROOT,
+        NEXUS_NAS,
+    ]
+    startup_args_xml = "".join(
+        f"<string>{arg}</string>\n        " for arg in startup_args
+    )
+    startup_plist = f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>{startup_id}</string>
+    <key>ProgramArguments</key>
+    <array>
+        {startup_args_xml.strip()}
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>{home}/Library/Logs/nexus/{startup_id}.log</string>
+    <key>StandardErrorPath</key>
+    <string>{home}/Library/Logs/nexus/{startup_id}.log</string>
+</dict>
+</plist>"""
+    files.directory(
+        name="Ensure nexus log directory exists",
+        path=f"{home}/Library/Logs/nexus",
+        present=True,
+    )
+    files.put(
+        name=f"Install LaunchAgent: {startup_id}",
+        src=io.StringIO(startup_plist),
+        dest=startup_plist_path,
+    )
+    server.shell(
+        name=f"Load LaunchAgent: {startup_id}",
+        commands=[
+            f"launchctl bootout gui/$(id -u) {startup_plist_path} 2>/dev/null || true",
+            f"launchctl bootstrap gui/$(id -u) {startup_plist_path}",
+        ],
+    )
