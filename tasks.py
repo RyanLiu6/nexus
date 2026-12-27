@@ -342,9 +342,9 @@ def restore(
 
 @task
 def alarm_pin_sync(c: Context) -> None:
-    """Sync the SOPS Alarmo human PIN into Home Assistant.
+    """Sync the SOPS Alarmo PINs and auto-disarm secret into Home Assistant.
 
-    Stops HA only when the stored hash differs from the SOPS PIN.
+    Stops HA only when stored values differ from SOPS.
 
     Args:
         c: Invoke context.
