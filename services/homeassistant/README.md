@@ -66,5 +66,5 @@ tail -f /opt/homebrew/var/log/havm-backup-sync.log
 ## Backup & Recovery
 
 1. **HAOS Native Backups:** Home Assistant creates automated application-consistent `.tar` backups (managed via **Settings > System > Backups**).
-2. **Local Sync:** `sync-backups.sh` pulls new `.tar` files from `/mnt/data/supervisor/backup/` on the VM to `/Volumes/Data/Config/homeassistant/backups/` and retains the newest 5 archives.
+2. **Local Sync:** `sync-backups.sh` pulls new `.tar` files from `/mnt/data/supervisor/backup/` on the VM to `${NEXUS_DATA_DIRECTORY}/Config/homeassistant/backups/` and retains the newest 3 archives.
 3. **Offsite & Local Protection:** Backrest includes `/base_data/homeassistant/backups/` in both `daily-local` and `daily-r2` plans, while explicitly excluding the 32GB raw VM image (`/base_data/homeassistant/vm`).
