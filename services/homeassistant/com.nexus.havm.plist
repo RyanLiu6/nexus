@@ -18,9 +18,9 @@
 		<string>/opt/homebrew/bin/havm</string>
 		<string>run</string>
 		<string>-c</string>
-		<string>/Volumes/Data/Config/homeassistant/config.yml</string>
+		<string>/Users/ryanliu6/Data/Config/homeassistant/config.yml</string>
 		<string>--data-dir</string>
-		<string>/Volumes/Data/Config/homeassistant</string>
+		<string>/Users/ryanliu6/Data/Config/homeassistant</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>
@@ -29,6 +29,6 @@
 	<key>StandardOutPath</key>
 	<string>/opt/homebrew/var/log/havm.log</string>
 	<key>WorkingDirectory</key>
-	<string>/Volumes/Data/Config/homeassistant</string>
+	<string>/Users/ryanliu6/Data/Config/homeassistant</string>
 </dict>
 </plist>

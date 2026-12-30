@@ -101,7 +101,7 @@ metrics:
   type: prometheus
   prometheus:
     port: 9210
-    host: ["127.0.0.1", "<docker-bridge-gateway>"]  # Loopback + Docker bridge gateway only
+    host: ["127.0.0.1"]  # Loopback only; Docker reaches it via host.docker.internal
 
 logging:
   format: text
