@@ -13,7 +13,7 @@ Nexus orchestrates containerized services with Docker Compose and PyInfra. While
 - **Background service:** Runs natively as a launchd background daemon via git-tracked LaunchAgent plists.
 - **Bridged networking:** Directly bridges to `en0` with a stable MAC address, granting HAOS its own LAN IP with full mDNS and Matter/Thread support.
 - **Metrics:** Local metrics endpoint on port 9210 for VM lifecycle, disk, and USB monitoring.
-- **USB Passthrough (macOS 27+):** Dynamic accessory passthrough for Zigbee/Z-Wave/Thread coordinator dongles.
+- **USB Passthrough (macOS 27+):** Dynamic accessory passthrough for the EcoFlow River 3 Plus power station and other USB devices.
 
 ---
 
@@ -95,6 +95,9 @@ network:
 
 ssh:
   authorized_keys: "~/.ssh/ha_key.pub"  # Injected into HAOS for root debug SSH & backup sync on port 22222
+
+usb:
+  enabled: true  # USB accessory passthrough for the EcoFlow River 3 Plus (macOS 27+)
 
 metrics:
   enabled: true

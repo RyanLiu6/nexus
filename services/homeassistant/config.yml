@@ -16,7 +16,7 @@ ssh:
   authorized_keys: "~/.ssh/ha_key.pub"  # Imported into HA OS for root debug SSH on port 22222
 
 usb:
-  enabled: false  # Disable USB accessory passthrough to prevent host/guest USB stalls and crashes
+  enabled: true  # USB accessory passthrough for the EcoFlow River 3 Plus (macOS 27+)
 
 metrics:
   enabled: true
