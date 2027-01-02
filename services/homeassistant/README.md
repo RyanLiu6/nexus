@@ -11,6 +11,7 @@ Home Assistant OS running on Apple Silicon via [HAVM](https://github.com/IngmarS
 - **Reverse Proxy:** Traefik dynamic file rules in `services/traefik/rules/homeassistant.yml` (`Host(`ha.{{ env `NEXUS_DOMAIN` }}`)`).
 - **Monitoring:** Uptime Kuma probes `http://host.docker.internal:9210/health` (served by HAVM's built-in metrics/health server). That endpoint stays healthy when the guest loses LAN connectivity, so `watchdog.sh` separately probes HA at `http://<HOME_ASSISTANT_IP>/` and kickstarts the VM when the bridged NIC goes stale (see **Network Watchdog** below).
 - **Backup Sync:** Periodic SCP sync (`services/homeassistant/sync-backups.sh`) via LaunchAgent `com.nexus.havm-backup-sync` pulls `.tar` backups to `${NEXUS_DATA_DIRECTORY}/Config/homeassistant/backups/`, which Backrest includes in daily snapshots.
+- **USB Passthrough:** Enabled (macOS 27+ accessory passthrough) for the USB-connected EcoFlow River 3 Plus power station; the VM exposes its serial and HID interfaces to Home Assistant. Passthrough is tied to the active macOS console user (`ryanliu6`); avoid Fast User Switching or console logout.
 
 ## Service Management
 
